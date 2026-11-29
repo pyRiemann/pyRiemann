@@ -1055,8 +1055,8 @@ def mean_wasserstein(
     Wasserstein mean [1]_ is implemented as the inductive mean [2]_,
     adapted to the same convergence criterion as the Riemannian mean.
 
-    If ``rank`` is given, the fixed-rank Wasserstein mean of SPSD/HPSD
-    matrices [3]_ is computed instead.
+    If ``rank`` is given, a fixed-rank Wasserstein mean of SPSD/HPSD
+    matrices is computed instead, in the quotient geometry of [3]_.
 
     Parameters
     ----------
@@ -1073,11 +1073,13 @@ def mean_wasserstein(
         Weights for each matrix. If None, it uses equal weights.
     rank : None | int, default=None
         If None, the Wasserstein mean is computed.
-        If an integer r, with 1 <= r <= n, the fixed-rank Wasserstein mean is
-        computed [3]_: matrices are factorized as Y Y^H by a truncated
-        eigendecomposition, and a Riemannian gradient descent with unit step
-        is run in the quotient geometry, that is a fixed point of Procrustes
+        If an integer r, with 1 <= r <= n, a fixed-rank Wasserstein mean is
+        computed in the quotient geometry of [3]_: matrices are factorized as
+        Y Y^H by a truncated eigendecomposition, and a Riemannian gradient
+        descent with unit step is run, that is a fixed point of Procrustes
         alignments. It can require more iterations than the full-rank mean.
+        For r < n the problem is not geodesically convex: the result is a
+        stationary point which depends on ``init``.
 
     Returns
     -------
