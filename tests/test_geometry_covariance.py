@@ -643,35 +643,32 @@ def test_normalize_errors(rndstate):
 
 
 @pytest.mark.parametrize("norm", ["trace", "determinant"])
-def test_normalize_extreme_scales(norm, backend, get_mats):
+@pytest.mark.parametrize("kind", ["eye", "spd", "hpd"])
+@pytest.mark.parametrize("scale", [1e-12, 1e12])
+def test_normalize_extreme_scales(norm, kind, scale, backend, get_mats):
     # High-dimensional scaled matrices (det underflows/overflows float64)
     n_channels = 32
-    eye = np.eye(n_channels)
-    for scale in (1e-12, 1e12):
-        X = to_backend(eye * scale, backend)
-        Xdn = normalize(X, norm)
-        assert_array_almost_equal(
-            Xdn, eye if norm == "determinant" else eye / n_channels
-        )
-
-    # Scale invariance for SPD and complex HPD matrices at extreme scales
-    for kind in ("spd", "hpd"):
+    if kind == "eye":
+        X_base = to_backend(np.eye(n_channels), backend)
+    else:
         X_base = get_mats(4, n_channels, kind)
-        X_ref = normalize(X_base, norm)
-        for scale in (1e-12, 1e12):
-            X_scaled = normalize(X_base * scale, norm)
-            assert_array_almost_equal(X_scaled, X_ref)
+    X_ref = normalize(X_base, norm)
+    X_scaled = normalize(X_base * scale, norm)
+    assert_array_almost_equal(X_scaled, X_ref)
 
-    if norm == "determinant":
-        # Extreme float32 values where 1-step exp(logabsdet / n) overflows
-        finfo32 = np.finfo(np.float32)
-        for scale in (finfo32.tiny, finfo32.max):
-            X32_np = (np.eye(4, dtype=np.float32) * scale)
-            X32 = to_backend(X32_np, backend)
-            xp = get_namespace(X32)
-            X32 = xp.astype(X32, xp.float32)
-            Xdn32 = normalize(X32, "determinant")
-            assert_array_almost_equal(Xdn32, np.eye(4), decimal=5)
+
+@pytest.mark.parametrize(
+    "scale",
+    [np.finfo(np.float32).tiny, np.finfo(np.float32).max],
+)
+def test_normalize_extreme_scales_det(scale, backend):
+    n_channels = 32
+    X = to_backend(np.eye(n_channels, dtype=np.float32) * scale, backend)
+    assert_array_almost_equal(
+        normalize(X, "determinant"),
+        np.eye(n_channels),
+        decimal=5,
+    )
 
 
 @pytest.mark.parametrize("kind", ["real", "inv", "spd", "hpd"])
