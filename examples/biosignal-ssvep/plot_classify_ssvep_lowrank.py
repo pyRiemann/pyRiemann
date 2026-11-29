@@ -75,12 +75,18 @@ plt.tight_layout()
 plt.show()
 
 ###############################################################################
-# The spectrum decays quickly: a few components carry most of the energy.
-# The sample covariance matrices are however numerically close to singular,
-# which makes the full-rank Wasserstein mean fail to converge on this data.
-# For classification, we therefore use the Ledoit-Wolf shrinkage estimator,
-# as in the MDM example.
+# The spectrum decays quickly: the median share of the trace carried by the
+# 4 largest eigenvalues is about 97%, so these matrices are close to low-rank.
+# The sample covariance matrices are also ill-conditioned (median condition
+# number about 6e8), which makes the full-rank Wasserstein mean numerically
+# unstable: it raises an error in about half of the cross-validation folds,
+# and the Riemannian MDM also degrades (about 42% accuracy). For
+# classification, we therefore use the Ledoit-Wolf shrinkage estimator, as in
+# the MDM example. It yields well-conditioned full-rank matrices, so the
+# rank-r class means are low-rank approximations of the class means of these
+# shrunk matrices, not of the sample covariances shown above.
 
+###############################################################################
 # Classification with fixed-rank Wasserstein means
 # ------------------------------------------------
 #
