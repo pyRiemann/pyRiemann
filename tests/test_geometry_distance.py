@@ -382,6 +382,20 @@ def test_distance_thompson_implementation(kind, get_mats):
     assert d == approx(d2)
 
 
+@pytest.mark.parametrize("kindQ", ["orth", "unit"])
+def test_distance_wasserstein_rank_deficient(kindQ, get_mats):
+    """Commuting rank-deficient matrices: d^2 = sum (sqrt(a) - sqrt(b))^2"""
+    Q = get_mats(1, 4, kindQ)[0]
+    xp = get_namespace(Q)
+    a = xp.asarray([4., 1., 0., 0.], dtype=Q.dtype, device=device(Q))
+    b = xp.asarray([1., 0., 0., 0.], dtype=Q.dtype, device=device(Q))
+    A = (Q * a) @ xp.conj(Q).T
+    B = (Q * b) @ xp.conj(Q).T
+    assert distance_wasserstein(A, B, squared=True) == approx(2.)
+    assert distance_wasserstein(B, A, squared=True) == approx(2.)
+    assert distance_wasserstein(B, B, squared=True) == approx(0., abs=1e-10)
+
+
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 @pytest.mark.parametrize("metric", [
     "chol",

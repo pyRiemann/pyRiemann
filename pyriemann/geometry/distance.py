@@ -1,5 +1,7 @@
 """Distances between SPD/HPD matrices."""
 
+from functools import partial
+
 from array_api_compat import (
     array_namespace as get_namespace,
     device as xpd,
@@ -9,7 +11,7 @@ from sklearn.metrics import euclidean_distances
 
 from ._backend import diag_indices, torch, tril_indices
 from ._check import check_function, check_matrix_pair
-from .base import _eigvalsh, invsqrtm, logm, powm, sqrtm
+from .base import _eigvalsh, _matrix_operator, invsqrtm, logm, powm
 from .test import is_real_type
 
 
@@ -662,8 +664,12 @@ def distance_wasserstein(A, B, squared=False):
         pp. 165-191.
     """  # noqa
     xp = check_matrix_pair(A, B)
-    B12 = sqrtm(B)
-    d2 = xp.real(xp.linalg.trace(A + B - 2 * sqrtm(B12 @ A @ B12)))
+    # clip: null eigenvalues of PSD matrices can be computed slightly negative
+    sqrtm_psd = partial(
+        _matrix_operator, operator=lambda x: xp.sqrt(xp.clip(x, 0, None))
+    )
+    B12 = sqrtm_psd(B)
+    d2 = xp.real(xp.linalg.trace(A + B - 2 * sqrtm_psd(B12 @ A @ B12)))
     d2 = xp.clip(d2, 0, None)
     return d2 if squared else xp.sqrt(d2)
 
