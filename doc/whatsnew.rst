@@ -158,6 +158,10 @@ v0.13.dev
   and ``pyriemann.geometry.tangentspace.unupper`` into :func:`pyriemann.geometry.tangentspace.unvec_upper`.
   :pr:`518` by :user:`qbarthelemy`
 
+- Add parameter ``rank`` to :func:`pyriemann.geometry.mean.mean_wasserstein`,
+  computing the fixed-rank Wasserstein mean of SPSD/HPSD matrices.
+  :pr:`XXX` by :user:`sylvchev`
+
 v0.12 (July 2026)
 -----------------
 

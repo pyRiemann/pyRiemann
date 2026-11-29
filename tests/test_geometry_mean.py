@@ -6,7 +6,7 @@ import pytest
 from scipy.stats import hmean, gmean as gmean_sp
 
 from conftest import to_backend, approx
-from pyriemann.geometry.base import invsqrtm, logm, sqrtm
+from pyriemann.geometry.base import ctranspose, invsqrtm, logm, sqrtm
 from pyriemann.geometry.geodesic import geodesic_riemann
 from pyriemann.geometry.mean import (
     gmean,
@@ -551,6 +551,53 @@ def test_mean_riemann_check_raise():
             mean_riemann(X)
 
 
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_mean_wasserstein_rank_full(kind, get_mats):
+    X = get_mats(5, 4, kind)
+    assert mean_wasserstein(X, rank=4) == approx(mean_wasserstein(X))
+
+
+@pytest.mark.parametrize("kindQ", ["orth", "unit"])
+def test_mean_wasserstein_rank_commuting(kindQ, get_mats, rndstate, backend):
+    """Same support of rank 3: M = Q diag((sum_i w_i sqrt(d_i))^2) Q^H"""
+    n_matrices, n, rank = 4, 5, 3
+    Q = get_mats(1, n, kindQ)[0]
+    d = rndstate.uniform(0.5, 2, (n_matrices, n))
+    d[:, rank:] = 0
+    w = rndstate.rand(n_matrices)
+    w /= w.sum()
+    d, w = to_backend(d, backend), to_backend(w, backend)
+    xp = get_namespace(Q)
+    X = xp.stack([(Q * d[i]) @ ctranspose(Q) for i in range(n_matrices)])
+    expected = (Q * (w @ xp.sqrt(d)) ** 2) @ ctranspose(Q)
+
+    assert mean_wasserstein(X, rank=rank, sample_weight=w) == approx(expected)
+    assert mean_wasserstein(X[[0, 0, 0]], rank=rank) == approx(X[0])
+
+
+@pytest.mark.parametrize("kind", ["real", "comp"])
+def test_mean_wasserstein_rank_output(kind, rndstate, backend):
+    """Rank-2 inputs, batch (2, 5): output (2, 6, 6), Hermitian, rank 2"""
+    Y = rndstate.randn(2, 5, 6, 2)
+    if kind == "comp":
+        Y = Y + 1j * rndstate.randn(2, 5, 6, 2)
+    X = to_backend(Y @ ctranspose(Y), backend)
+    M = mean_wasserstein(X, rank=2, maxiter=500)
+    assert M.shape == (2, 6, 6)
+    assert M == approx(ctranspose(M))
+    xp = get_namespace(M)
+    for Mi in M:
+        ev = xp.linalg.eigvalsh(Mi)
+        assert int(xp.sum(ev > 1e-8 * xp.max(ev))) == 2
+
+
+def test_mean_wasserstein_rank_error(get_mats):
+    X = get_mats(3, 4, "spd")
+    for rank in [0, 5]:
+        with pytest.raises(ValueError, match="rank"):
+            mean_wasserstein(X, rank=rank)
+
+
 ###############################################################################
 
 
@@ -661,3 +708,4 @@ def test_gmean_arguments(get_mats):
     gmean(X, metric="ale", maxiter=5)
     gmean(X, metric="logdet", tol=10e-3)
     gmean(X, metric="riemann", init=X[0])
+    gmean(X, metric="wasserstein", rank=1)

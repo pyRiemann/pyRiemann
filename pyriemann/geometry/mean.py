@@ -1023,17 +1023,45 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
     return M
 
 
+def _mean_wasserstein_fixed_rank(X, M, rank, tol, maxiter, sample_weight):
+    """Fixed-rank Wasserstein mean, starting from M."""
+    xp = get_namespace(X)
+
+    def _factor(C):  # Y such that Y Y^H is C truncated to rank `rank`
+        eigvals, eigvecs = xp.linalg.eigh(C)
+        eigvals = xp.clip(eigvals[..., -rank:], 0, None)
+        return eigvecs[..., -rank:] * xp.sqrt(eigvals)[..., None, :]
+
+    Yi, Y = _factor(X), _factor(M)
+    for _ in range(maxiter):
+        U, _, Vh = xp.linalg.svd(ctranspose(Yi) @ Y, full_matrices=False)
+        Y_new = xp.tensordot(sample_weight, Yi @ (U @ Vh), axes=([0], [0]))
+        crit = xp.linalg.matrix_norm(Y_new - Y)
+        Y = Y_new
+        if crit <= tol:
+            break
+    else:
+        warnings.warn("Convergence not reached", stacklevel=3)
+
+    return Y @ ctranspose(Y)
+
+
 @_vectorize_nd(n_axes=3)
-def mean_wasserstein(X, tol=10e-9, maxiter=50, init=None, sample_weight=None):
+def mean_wasserstein(
+    X, tol=10e-9, maxiter=50, init=None, sample_weight=None, rank=None
+):
     r"""Mean of SPD/HPD matrices according to the Wasserstein metric.
 
     Wasserstein mean [1]_ is implemented as the inductive mean [2]_,
     adapted to the same convergence criterion as the Riemannian mean.
 
+    If ``rank`` is given, the fixed-rank Wasserstein mean of SPSD/HPSD
+    matrices [3]_ is computed instead.
+
     Parameters
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
-        Set of SPD/HPD matrices.
+        Set of SPD/HPD matrices, or SPSD/HPSD matrices when rank is given.
     tol : float, default=10e-9
         Tolerance to stop the gradient descent.
     maxiter : int, default=50
@@ -1043,11 +1071,18 @@ def mean_wasserstein(X, tol=10e-9, maxiter=50, init=None, sample_weight=None):
         If None the weighted Euclidean mean is used.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
+    rank : None | int, default=None
+        If None, the Wasserstein mean is computed.
+        If an integer r, with 1 <= r <= n, the fixed-rank Wasserstein mean is
+        computed [3]_: matrices are factorized as Y Y^H by a truncated
+        eigendecomposition, and a Riemannian gradient descent with unit step
+        is run in the quotient geometry, that is a fixed point of Procrustes
+        alignments. It can require more iterations than the full-rank mean.
 
     Returns
     -------
     M : ndarray, shape (..., n, n)
-        Wasserstein mean.
+        Wasserstein mean, of rank ``rank`` if given.
 
     Notes
     -----
@@ -1056,6 +1091,8 @@ def mean_wasserstein(X, tol=10e-9, maxiter=50, init=None, sample_weight=None):
         Add support for HPD matrices.
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Add parameter rank.
 
     See Also
     --------
@@ -1070,15 +1107,28 @@ def mean_wasserstein(X, tol=10e-9, maxiter=50, init=None, sample_weight=None):
         Bures-Wasserstein Distance
         <https://arxiv.org/abs/2302.14618>`_
         J. Zheng, H. Huang, Y. Yi, Y. Li, S.-C. Lin, ArXiv, 2023
+    .. [3] `Quotient geometry with simple geodesics for the manifold of
+        fixed-rank positive-semidefinite matrices
+        <https://doi.org/10.1137/18M1231389>`_
+        E. Massart, P.-A. Absil. SIAM Journal on Matrix Analysis and
+        Applications, 2020, 41 (1), pp. 171-198
     """
     xp = get_namespace(X)
     n_matrices, n, _ = X.shape
+    if rank is not None and not 1 <= rank <= n:
+        raise ValueError(
+            f"Parameter rank must be in [1, n={n}] (Got {rank})"
+        )
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     if init is None:
         init = mean_euclid(X, sample_weight=sample_weight)
     else:
         init = check_init(init, n, like=X)
     M = init
+    if rank is not None:
+        return _mean_wasserstein_fixed_rank(
+            X, M, rank, tol, maxiter, sample_weight
+        )
 
     for _ in range(maxiter):
         X_ts = log_map_wasserstein(X, M)
