@@ -661,7 +661,7 @@ def test_normalize_extreme_scales(norm, kind, scale, backend, get_mats):
     "scale",
     [np.finfo(np.float32).tiny, np.finfo(np.float32).max],
 )
-def test_normalize_extreme_scales_det(scale, backend):
+def test_normalize_determinant_extreme_scales(scale, backend):
     n_channels = 32
     X = to_backend(np.eye(n_channels, dtype=np.float32) * scale, backend)
     assert_array_almost_equal(
