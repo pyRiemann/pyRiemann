@@ -12,7 +12,7 @@ v0.13.dev
 
 - Correct :func:`pyriemann.geometry.distance.distance_wasserstein` for
   rank-deficient SPSD/HPSD matrices.
-  :pr:`XXX` by :user:`sylvchev`
+  :pr:`521` by :user:`sylvchev`
 
 - Correct medians for identical matrices.
   :pr:`507` by :user:`ktz03`
