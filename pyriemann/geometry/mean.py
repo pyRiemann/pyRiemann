@@ -1027,12 +1027,13 @@ def _mean_wasserstein_fixed_rank(X, M, rank, tol, maxiter, sample_weight):
     """Fixed-rank Wasserstein mean, starting from M."""
     xp = get_namespace(X)
 
-    def _factor(C):  # Y such that Y Y^H is C truncated to rank `rank`
+    def _factor(C, k):  # Y such that Y Y^H is C truncated to rank k
         eigvals, eigvecs = xp.linalg.eigh(C)
-        eigvals = xp.clip(eigvals[..., -rank:], 0, None)
-        return eigvecs[..., -rank:] * xp.sqrt(eigvals)[..., None, :]
+        eigvals = xp.clip(eigvals[..., -k:], 0, None)
+        return eigvecs[..., -k:] * xp.sqrt(eigvals)[..., None, :]
 
-    Yi, Y = _factor(X), _factor(M)
+    # inputs keep all their eigenvalues, only the mean has rank `rank`
+    Yi, Y = _factor(X, X.shape[-1]), _factor(M, rank)
     for _ in range(maxiter):
         U, _, Vh = xp.linalg.svd(ctranspose(Yi) @ Y, full_matrices=False)
         Y_new = xp.tensordot(sample_weight, Yi @ (U @ Vh), axes=([0], [0]))
@@ -1076,15 +1077,14 @@ def mean_wasserstein(
     rank : None | int, default=None
         If None, the Wasserstein mean is computed.
         If an integer r, with 1 <= r <= n, a fixed-rank Wasserstein mean is
-        computed: inputs are first truncated to their r largest eigenvalues,
-        and a mean of these rank-r matrices is computed in the quotient
-        geometry of [3]_. It is identical to the untruncated problem when
-        the inputs have rank <= r. The mean is parameterized as Y Y^H with Y
-        of size n x r and computed by a Riemannian gradient descent with unit
-        step in the quotient geometry of [3]_, i.e. a fixed point of
-        Procrustes alignments. It can require more iterations than the
-        full-rank mean. For r < n, the problem may have several stationary
-        points: the result depends on ``init``.
+        computed: the sum of weighted squared Wasserstein distances to the
+        inputs is minimized over matrices of rank r, inputs being kept
+        untruncated. The mean is parameterized as Y Y^H with Y of size n x r
+        and computed by a Riemannian gradient descent with unit step in the
+        quotient geometry of [3]_, i.e. a fixed point of Procrustes
+        alignments. It can require more iterations than the full-rank mean.
+        For r < n, the problem may have several stationary points: the
+        result depends on ``init``.
 
     Returns
     -------

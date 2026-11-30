@@ -578,17 +578,18 @@ def test_mean_wasserstein_rank_commuting(kindQ, get_mats, rndstate, backend):
     assert mean_wasserstein(X[[0, 0, 0]], rank=rank) == approx(X[0])
 
 
-@pytest.mark.parametrize("kind", ["spd", "hpd"])
-def test_mean_wasserstein_rank_truncation(kind, get_mats):
-    """Inputs are first truncated to their r largest eigenvalues"""
-    X = get_mats(5, 4, kind)
-    xp = get_namespace(X)
-    eigvals, eigvecs = xp.linalg.eigh(X)
-    U, d = eigvecs[..., -2:], eigvals[..., -2:]
-    T = (U * d[..., None, :]) @ ctranspose(U)
-    assert mean_wasserstein(X, rank=2, maxiter=500) == approx(
-        mean_wasserstein(T, rank=2, maxiter=500)
-    )
+@pytest.mark.parametrize("kindQ", ["orth", "unit"])
+def test_mean_wasserstein_rank_untruncated(kindQ, get_mats, backend):
+    """Full-rank commuting inputs, rank 2: keep the 2 largest components of
+    s = mean_i sqrt(d_i); differs from the mean of rank-2 truncated inputs"""
+    Q = get_mats(1, 4, kindQ)[0]
+    xp = get_namespace(Q)
+    d = [[9., 4., 2.25, 1.], [4., 9., 2.25, 1.], [1.21, 1., 6.25, .81]]
+    d = to_backend(np.array(d), backend)
+    X = xp.stack([(Q * d[i]) @ ctranspose(Q) for i in range(3)])
+    s = xp.mean(xp.sqrt(d), axis=0)  # s = [2.033, 2., 1.833, 0.967]
+    expected = (Q[:, :2] * s[:2] ** 2) @ ctranspose(Q[:, :2])
+    assert mean_wasserstein(X, rank=2, maxiter=500) == approx(expected)
 
 
 @pytest.mark.parametrize("kind", ["real", "comp"])

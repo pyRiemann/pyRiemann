@@ -83,9 +83,9 @@ plt.show()
 # unstable, and the Riemannian MDM also degrades (about 42% accuracy). For
 # classification, we therefore use the Ledoit-Wolf shrinkage estimator, as in
 # the MDM example (here on full matrices). It yields well-conditioned
-# full-rank matrices, so the rank-r class means are means of the rank-r
-# truncations of these shrunk matrices, not of the sample covariances shown
-# above.
+# full-rank matrices: the rank-r class means are the rank-r matrices closest,
+# in the Wasserstein sense, to these shrunk matrices, not to the sample
+# covariances shown above.
 
 ###############################################################################
 # Classification with fixed-rank Wasserstein means
