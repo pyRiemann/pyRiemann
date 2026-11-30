@@ -447,7 +447,7 @@ def geodesic_wasserstein(A, B, alpha=0.5):
     xp = get_namespace(A)
     A12, B12 = sqrtm(A, min=0), sqrtm(B, min=0)
     U, _, Vh = xp.linalg.svd(B12 @ A12)
-    G = (1 - alpha) * A12 + alpha * B12 @ U @ Vh
+    G = (1 - alpha) * A12 + alpha * (B12 @ U @ Vh)
     return G @ ctranspose(G)
 
 
