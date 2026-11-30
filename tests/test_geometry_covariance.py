@@ -642,6 +642,47 @@ def test_normalize_errors(rndstate):
         normalize(rndstate.randn(n_matrices, n_channels, n_channels), "abc")
 
 
+@pytest.mark.parametrize("norm", ["trace", "determinant"])
+@pytest.mark.parametrize("kind", ["eye", "spd", "hpd"])
+@pytest.mark.parametrize("scale", [1e-12, 1e12])
+def test_normalize_extreme_scales(norm, kind, scale, backend, get_mats):
+    # High-dimensional scaled matrices (det underflows/overflows float64)
+    n_channels = 32
+    if kind == "eye":
+        X_base = to_backend(np.eye(n_channels), backend)
+    else:
+        X_base = get_mats(4, n_channels, kind)
+    X_ref = normalize(X_base, norm)
+    X_scaled = normalize(X_base * scale, norm)
+    assert_array_almost_equal(X_scaled, X_ref)
+
+
+@pytest.mark.parametrize(
+    "scale",
+    [np.finfo(np.float32).tiny, np.finfo(np.float32).max],
+)
+def test_normalize_determinant_extreme_scales(scale, backend):
+    n_channels = 32
+    X = to_backend(np.eye(n_channels, dtype=np.float32) * scale, backend)
+    assert_array_almost_equal(
+        normalize(X, "determinant"),
+        np.eye(n_channels),
+        decimal=5,
+    )
+
+
+@pytest.mark.parametrize("kind", ["real", "inv", "spd", "hpd"])
+def test_normalize_determinant_equivalence(kind, get_mats):
+    def _prev_det_norm(X):
+        xp = get_namespace(X)
+        denom = xp.abs(xp.linalg.det(X)) ** (1 / X.shape[-1])
+        denom = xp.expand_dims(denom, axis=tuple(range(denom.ndim, X.ndim)))
+        return X / denom
+
+    X = get_mats(5, 4, kind)
+    assert_array_almost_equal(normalize(X, "determinant"), _prev_det_norm(X))
+
+
 def test_get_nondiag_weight_broadcasting(rndstate):
     n_dim5, n_dim4, n_matrices, n_channels = 2, 6, 5, 3
     X = rndstate.randn(n_dim5, n_dim4, n_matrices, n_channels, n_channels)

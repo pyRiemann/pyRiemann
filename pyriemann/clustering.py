@@ -1066,3 +1066,4 @@ def __getattr__(name):
         )
         from .artifact_detection import PotatoField
         return PotatoField
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
