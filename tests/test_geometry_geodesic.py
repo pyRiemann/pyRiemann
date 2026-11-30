@@ -251,7 +251,7 @@ def test_geodesic_wasserstein_mixed_precision(get_mats, rndstate):
                        device=device(A))
     A32, B32 = xp.astype(A, xp.float32), xp.astype(B, xp.float32)
     C = geodesic_wasserstein(A32, B32, alpha)
-    assert C == approx(geodesic_wasserstein(A, B, alpha), rel=1e-5)
+    assert C == approx(geodesic_wasserstein(A, B, alpha), abs=1e-5)
 
 
 def test_geodesic_alpha_error_type(get_mats):
