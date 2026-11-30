@@ -1056,12 +1056,12 @@ def mean_wasserstein(
     adapted to the same convergence criterion as the Riemannian mean.
 
     If ``rank`` is given, a fixed-rank Wasserstein mean of SPSD/HPSD
-    matrices is computed instead, in the quotient geometry of [3]_.
+    matrices is computed instead, see ``rank`` below.
 
     Parameters
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
-        Set of SPD/HPD matrices, or SPSD/HPSD matrices when rank is given.
+        Set of SPD/HPD matrices, or SPSD/HPSD matrices when ``rank`` is given.
     tol : float, default=10e-9
         Tolerance to stop the gradient descent.
     maxiter : int, default=50
@@ -1069,22 +1069,27 @@ def mean_wasserstein(
     init : None | ndarray, shape (n, n), default=None
         A SPD/HPD matrix used to initialize the gradient descent.
         If None the weighted Euclidean mean is used.
+        When ``rank`` is given, a SPSD/HPSD matrix is accepted and is
+        truncated to rank ``rank``.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
     rank : None | int, default=None
         If None, the Wasserstein mean is computed.
         If an integer r, with 1 <= r <= n, a fixed-rank Wasserstein mean is
-        computed in the quotient geometry of [3]_: matrices are factorized as
-        Y Y^H by a truncated eigendecomposition, and a Riemannian gradient
-        descent with unit step is run, that is a fixed point of Procrustes
-        alignments. It can require more iterations than the full-rank mean.
-        For r < n the problem is not geodesically convex: the result is a
-        stationary point which depends on ``init``.
+        computed: inputs are first truncated to their r largest eigenvalues,
+        and a mean of these rank-r matrices is computed in the quotient
+        geometry of [3]_. It is identical to the untruncated problem when
+        the inputs have rank <= r. The mean is parameterized as Y Y^H with Y
+        of size n x r and computed by a Riemannian gradient descent with unit
+        step in the quotient geometry of [3]_, i.e. a fixed point of
+        Procrustes alignments. It can require more iterations than the
+        full-rank mean. For r < n, the problem may have several stationary
+        points: the result depends on ``init``.
 
     Returns
     -------
     M : ndarray, shape (..., n, n)
-        Wasserstein mean, of rank ``rank`` if given.
+        Wasserstein mean, of rank at most ``rank`` if given.
 
     Notes
     -----
@@ -1094,7 +1099,7 @@ def mean_wasserstein(
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
-        Add parameter rank.
+        Add parameter ``rank``.
 
     See Also
     --------

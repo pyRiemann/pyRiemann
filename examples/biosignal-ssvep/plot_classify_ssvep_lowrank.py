@@ -32,8 +32,9 @@ from helpers.ssvep_helpers import download_data, extend_signal
 #
 # Same data and preprocessing as in
 # :ref:`sphx_glr_auto_examples_biosignal-ssvep_plot_classify_ssvep_mdm.py`:
-# the signal is extended with its filtered versions at 13, 17 and 21 Hz,
-# giving 24x24 spatial covariance matrices.
+# the signal is band-pass filtered at 13, 17 and 21 Hz and the 3 filtered
+# copies (3 x 8 channels) are stacked, giving 24x24 spatial covariance
+# matrices.
 
 destination = download_data(subject=12, session=1)
 raw = Raw(destination, preload=True, verbose="ERROR")
@@ -79,12 +80,12 @@ plt.show()
 # 4 largest eigenvalues is about 97%, so these matrices are close to low-rank.
 # The sample covariance matrices are also ill-conditioned (median condition
 # number about 6e8), which makes the full-rank Wasserstein mean numerically
-# unstable: it raises an error in about half of the cross-validation folds,
-# and the Riemannian MDM also degrades (about 42% accuracy). For
+# unstable, and the Riemannian MDM also degrades (about 42% accuracy). For
 # classification, we therefore use the Ledoit-Wolf shrinkage estimator, as in
-# the MDM example. It yields well-conditioned full-rank matrices, so the
-# rank-r class means are low-rank approximations of the class means of these
-# shrunk matrices, not of the sample covariances shown above.
+# the MDM example (here on full matrices). It yields well-conditioned
+# full-rank matrices, so the rank-r class means are means of the rank-r
+# truncations of these shrunk matrices, not of the sample covariances shown
+# above.
 
 ###############################################################################
 # Classification with fixed-rank Wasserstein means
@@ -93,8 +94,8 @@ plt.show()
 # For each rank r, the class means are computed by ``mean_wasserstein`` with
 # ``rank=r``, and the MDM uses the Wasserstein distance. Only the class means
 # have rank r, test matrices are left full-rank. For r < n, the fixed-rank
-# problem is not geodesically convex: the algorithm returns a stationary
-# point, which depends on the initialization. The references are MDM with the
+# problem may have several stationary points: the result depends on the
+# initialization. The references are MDM with the
 # full-rank Wasserstein metric and with the affine-invariant Riemannian one.
 
 covs = Covariances(estimator="lwf").transform(epochs)
