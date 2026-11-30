@@ -274,6 +274,16 @@ def test_distance_property_invariance_congruence(kind, kindW, dist, get_mats):
     assert dist(A, B) == approx(dist(WAW, WBW))
 
 
+@pytest.mark.parametrize("kind", ["spsd", "hpsd"])
+@pytest.mark.parametrize("dist", [
+    distance_euclid,
+    distance_wasserstein,
+])
+def test_distance_property_rank_deficient(kind, dist, get_mats):
+    A, B = get_mats(2, n_dim=64, kind=kind)
+    assert dist(A, B) >= 0
+
+
 @pytest.mark.parametrize("n_dim1, n_dim2", [(4, 5), (5, 4)])
 @pytest.mark.parametrize("kind", ["real", "comp"])
 def test_distance_euclid(n_dim1, n_dim2, kind, get_mats):
