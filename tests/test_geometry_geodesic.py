@@ -226,12 +226,14 @@ def test_geodesic_wasserstein_rank_deficient(kindQ, get_mats):
     assert geodesic_wasserstein(B, A, 0.5) == approx(C)
 
 
+@pytest.mark.parametrize("rankA, rankB", [(4, 3), (5, 3), (3, 5)])
 @pytest.mark.parametrize("kind", ["real", "comp"])
-def test_geodesic_wasserstein_property_rank_deficient(kind, get_mats):
+def test_geodesic_wasserstein_property_rank_deficient(kind, rankA, rankB,
+                                                      get_mats):
     """d(A, C) = alpha d(A, B), d(C, B) = (1 - alpha) d(A, B)"""
-    n_channels, alpha = 5, 0.3
-    YA = get_mats(1, [n_channels, 4], kind)[0]
-    YB = get_mats(1, [n_channels, 3], kind)[0]
+    n_channels, alpha = 5, 0.3  # rank 5 gives a SPD/HPD matrix
+    YA = get_mats(1, [n_channels, rankA], kind)[0]
+    YB = get_mats(1, [n_channels, rankB], kind)[0]
     A, B = YA @ YA.conj().T, YB @ YB.conj().T
     C = geodesic_wasserstein(A, B, alpha)
     d = distance_wasserstein(A, B)
