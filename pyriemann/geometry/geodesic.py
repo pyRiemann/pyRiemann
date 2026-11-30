@@ -372,7 +372,7 @@ def geodesic_thompson(A, B, alpha=0.5):
 
 
 def geodesic_wasserstein(A, B, alpha=0.5):
-    r"""Wasserstein geodesic between SPD/HPD matrices.
+    r"""Wasserstein geodesic between SPSD/HPSD matrices.
 
     The matrix at position :math:`\alpha` on the Wasserstein geodesic between
     two SPD/HPD matrices :math:`\mathbf{A}` and :math:`\mathbf{B}` is
@@ -382,15 +382,25 @@ def geodesic_wasserstein(A, B, alpha=0.5):
         \mathbf{C} = (1-\alpha)^2\mathbf{A} + \alpha^2\mathbf{B} +
           \alpha(1-\alpha)((\mathbf{AB})^{1/2} + (\mathbf{BA})^{1/2})
 
+    It is computed as :math:`\mathbf{C} = \mathbf{G} \mathbf{G}^H` with
+    :math:`\mathbf{G} = (1-\alpha) \mathbf{A}^{1/2} +
+    \alpha \mathbf{B}^{1/2} \mathbf{U} \mathbf{V}^H`, where
+    :math:`\mathbf{U} \mathbf{\Sigma} \mathbf{V}^H` is the singular value
+    decomposition of :math:`\mathbf{B}^{1/2} \mathbf{A}^{1/2}`,
+    aligning square roots by solving a Procrustes problem [2]_.
+    This also holds for SPSD/HPSD matrices.
+    When the geodesic is not unique, which can happen for rank-deficient
+    matrices, one of the geodesics is returned.
+
     :math:`\mathbf{C}` is equal to :math:`\mathbf{A}` if :math:`\alpha` = 0,
     and :math:`\mathbf{B}` if :math:`\alpha` = 1.
 
     Parameters
     ----------
     A : ndarray, shape (..., n, n)
-        First SPD/HPD matrices.
+        First SPSD/HPSD matrices.
     B : ndarray, shape (..., n, n)
-        Second SPD/HPD matrices.
+        Second SPSD/HPSD matrices.
     alpha : float | ndarray, shape (...,), default=0.5
         Position on the geodesic. If ndarray, one value per matrix pair.
 
@@ -399,7 +409,7 @@ def geodesic_wasserstein(A, B, alpha=0.5):
     Returns
     -------
     C : ndarray, shape (..., n, n)
-        SPD/HPD matrices on the Wasserstein geodesic.
+        SPSD/HPSD matrices on the Wasserstein geodesic.
 
     Notes
     -----
@@ -407,6 +417,8 @@ def geodesic_wasserstein(A, B, alpha=0.5):
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
         Add support for array-valued alpha.
+    .. versionchanged:: 0.13
+        Add support for SPSD/HPSD matrices.
 
     See Also
     --------
@@ -418,13 +430,18 @@ def geodesic_wasserstein(A, B, alpha=0.5):
         <https://link.springer.com/article/10.1007/s41884-018-0014-4>`_
         L. Malagò, L. Montrucchio, G. Pistone.
         Information Geometry, 2018, 1, pp. 137–179.
-    """
+    .. [2] `On the Bures–Wasserstein distance between positive definite
+        matrices
+        <https://www.sciencedirect.com/science/article/pii/S0723086918300021>`_
+        R. Bhatia, T. Jain, Y. Lim. Expositiones mathematicae, 2019, 37,
+        pp. 165-191.
+    """  # noqa
     alpha = _check_alpha(alpha, A)
-    A12 = sqrtm(A)
-    A12inv = invsqrtm(A)
-    AB12 = A12 @ sqrtm(A12 @ B @ A12) @ A12inv
-    return (1-alpha)**2 * A + alpha**2 * B + \
-        alpha*(1-alpha) * (AB12 + ctranspose(AB12))
+    xp = get_namespace(A)
+    A12, B12 = sqrtm(A, min=0), sqrtm(B, min=0)
+    U, _, Vh = xp.linalg.svd(B12 @ A12)
+    G = (1 - alpha) * A12 + alpha * B12 @ U @ Vh
+    return G @ ctranspose(G)
 
 
 ###############################################################################
