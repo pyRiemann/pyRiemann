@@ -154,6 +154,10 @@ v0.13.dev
   and ``pyriemann.geometry.tangentspace.unupper`` into :func:`pyriemann.geometry.tangentspace.unvec_upper`.
   :pr:`518` by :user:`qbarthelemy`
 
+- Fix module-level ``__getattr__`` of ``pyriemann.clustering`` returning ``None`` instead of
+  raising ``AttributeError`` for unknown attributes.
+  :pr:`522` by :user:`larsoner`
+
 v0.12 (July 2026)
 -----------------
 
