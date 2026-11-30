@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from conftest import approx, to_backend
-from pyriemann.geometry.distance import distance_thompson
+from pyriemann.geometry.distance import distance_thompson, distance_wasserstein
 from pyriemann.geometry.geodesic import (
     geodesic,
     geodesic_chol,
@@ -208,6 +208,35 @@ def test_geodesic_thompson(kind, get_mats, rndstate):
     # Lemma 2.2 (ii) of [Lim2012]
     Gt = geodesic_thompson(A, B, alpha=0.5)
     assert distance_thompson(Gt, A) == approx(distance_thompson(Gt, B))
+
+
+@pytest.mark.parametrize("kindQ", ["orth", "unit"])
+def test_geodesic_wasserstein_rank_deficient(kindQ, get_mats):
+    """Commuting matrices: C = Q ((1 - alpha) sqrt(a) + alpha sqrt(b))^2 Q^H"""
+    Q = get_mats(1, 4, kindQ)[0]
+    xp = get_namespace(Q)
+
+    def mat(d):
+        d = xp.asarray(d, dtype=Q.dtype, device=device(Q))
+        return (Q * d) @ xp.conj(Q).T
+
+    A, B = mat([4., 1., 0., 0.]), mat([1., 0., 0., 0.])
+    C = mat([2.25, 0.25, 0., 0.])  # alpha = 0.5
+    assert geodesic_wasserstein(A, B, 0.5) == approx(C)
+    assert geodesic_wasserstein(B, A, 0.5) == approx(C)
+
+
+@pytest.mark.parametrize("kind", ["real", "comp"])
+def test_geodesic_wasserstein_property_rank_deficient(kind, get_mats):
+    """d(A, C) = alpha d(A, B), d(C, B) = (1 - alpha) d(A, B)"""
+    n_channels, alpha = 5, 0.3
+    YA = get_mats(1, [n_channels, 4], kind)[0]
+    YB = get_mats(1, [n_channels, 3], kind)[0]
+    A, B = YA @ YA.conj().T, YB @ YB.conj().T
+    C = geodesic_wasserstein(A, B, alpha)
+    d = distance_wasserstein(A, B)
+    assert distance_wasserstein(A, C) == approx(alpha * d)
+    assert distance_wasserstein(C, B) == approx((1 - alpha) * d)
 
 
 def test_geodesic_alpha_error_type(get_mats):
