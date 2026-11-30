@@ -114,6 +114,17 @@ def test_maps_log_exp(kind, log_map_, exp_map_, get_mats):
     assert exp_map_(log_map_(X, C), C) == approx(X)
 
 
+@pytest.mark.parametrize("kind, kindC", [("real", "spd"), ("comp", "hpd")])
+def test_map_wasserstein_rank_deficient(kind, kindC, get_mats):
+    """Test log then exp maps should be identity for SPSD/HPSD matrices"""
+    n_matrices, n_channels = 10, 5
+    # exactly rank-deficient, while kind="spsd" has a smallest eigenvalue 1e-10
+    Y = get_mats(n_matrices, [n_channels, n_channels - 1], kind)
+    X = Y @ Y.conj().mT
+    C = get_mats(1, n_channels, kindC)[0]
+    assert exp_map_wasserstein(log_map_wasserstein(X, C), C) == approx(X)
+
+
 @pytest.mark.parametrize("n_dim1, n_dim2", [(4, 5), (5, 4)])
 @pytest.mark.parametrize("kind", ["real", "comp"])
 def test_map_euclid(n_dim1, n_dim2, kind, get_mats):

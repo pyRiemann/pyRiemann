@@ -521,7 +521,7 @@ def log_map_wasserstein(X, Cref, **kwargs):
     Parameters
     ----------
     X : ndarray, shape (..., n, n)
-        Matrices in SPD/HPD manifold.
+        SPSD/HPSD matrices.
     Cref : ndarray, shape (n, n)
         Reference SPD/HPD matrix.
 
@@ -535,6 +535,8 @@ def log_map_wasserstein(X, Cref, **kwargs):
     .. versionadded:: 0.8
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Add support for SPSD/HPSD matrices.
 
     References
     ----------
@@ -546,7 +548,7 @@ def log_map_wasserstein(X, Cref, **kwargs):
     check_matrix_pair(X, Cref, require_square=True)
     P12 = sqrtm(Cref)
     P12inv = invsqrtm(Cref)
-    sqrt_bracket = sqrtm(P12 @ X @ P12)
+    sqrt_bracket = sqrtm(P12 @ X @ P12, min=0)
     tmp = P12inv @ sqrt_bracket @ P12
     return tmp + ctranspose(tmp) - 2 * Cref
 
