@@ -159,7 +159,8 @@ v0.13.dev
   :pr:`522` by :user:`larsoner`
 
 - Correct :func:`pyriemann.geometry.distance.distance_wasserstein` for
-  rank-deficient SPSD/HPSD matrices.
+  rank-deficient SPSD/HPSD matrices, adding parameter ``min`` to
+  :func:`pyriemann.geometry.base.sqrtm`.
   :pr:`521` by :user:`sylvchev`
 
 v0.12 (July 2026)

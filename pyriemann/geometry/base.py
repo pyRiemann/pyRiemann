@@ -316,7 +316,7 @@ def powm(C, alpha):
     return _matrix_operator(C, power)
 
 
-def sqrtm(C):
+def sqrtm(C, min=None):
     r"""Square root of SPD/HPD matrices.
 
     The symmetric matrix square root of a SPD/HPD matrix
@@ -333,6 +333,13 @@ def sqrtm(C):
     ----------
     C : ndarray, shape (..., n, n)
         SPD/HPD matrices.
+    min : None | float, default=None
+        Lower bound applied on eigenvalues before computing their square root.
+        If None, eigenvalues are not clipped.
+        Use 0 for SPSD/HPSD matrices, whose null eigenvalues can be computed
+        slightly negative.
+
+        .. versionadded:: 0.13
 
     Returns
     -------
@@ -348,9 +355,11 @@ def sqrtm(C):
         Add support for HPD matrices.
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Add parameter ``min``.
     """
     xp = get_namespace(C)
-    return _matrix_operator(C, xp.sqrt)
+    return _matrix_operator(C, lambda x: xp.sqrt(xp.clip(x, min, None)))
 
 
 ###############################################################################
