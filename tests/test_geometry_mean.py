@@ -152,6 +152,9 @@ def test_mean_weight_error(mean, get_mats, get_weights):
         mean_riemann,
         mean_thompson,
         mean_wasserstein,
+        pytest.param(
+            partial(mean_wasserstein, rank=1), id="mean_wasserstein_rank"
+        ),
         nanmean_riemann
     ]
 )
@@ -573,6 +576,19 @@ def test_mean_wasserstein_rank_commuting(kindQ, get_mats, rndstate, backend):
 
     assert mean_wasserstein(X, rank=rank, sample_weight=w) == approx(expected)
     assert mean_wasserstein(X[[0, 0, 0]], rank=rank) == approx(X[0])
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_mean_wasserstein_rank_truncation(kind, get_mats):
+    """Inputs are first truncated to their r largest eigenvalues"""
+    X = get_mats(5, 4, kind)
+    xp = get_namespace(X)
+    eigvals, eigvecs = xp.linalg.eigh(X)
+    U, d = eigvecs[..., -2:], eigvals[..., -2:]
+    T = (U * d[..., None, :]) @ ctranspose(U)
+    assert mean_wasserstein(X, rank=2, maxiter=500) == approx(
+        mean_wasserstein(T, rank=2, maxiter=500)
+    )
 
 
 @pytest.mark.parametrize("kind", ["real", "comp"])
