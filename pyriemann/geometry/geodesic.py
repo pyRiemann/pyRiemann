@@ -382,15 +382,17 @@ def geodesic_wasserstein(A, B, alpha=0.5):
         \mathbf{C} = (1-\alpha)^2\mathbf{A} + \alpha^2\mathbf{B} +
           \alpha(1-\alpha)((\mathbf{AB})^{1/2} + (\mathbf{BA})^{1/2})
 
-    It is computed as :math:`\mathbf{C} = \mathbf{G} \mathbf{G}^H` with
+    It is computed as :math:`\mathbf{C} = \mathbf{G} \mathbf{G}^H`, where
     :math:`\mathbf{G} = (1-\alpha) \mathbf{A}^{1/2} +
-    \alpha \mathbf{B}^{1/2} \mathbf{U} \mathbf{V}^H`, where
-    :math:`\mathbf{U} \mathbf{\Sigma} \mathbf{V}^H` is the singular value
-    decomposition of :math:`\mathbf{B}^{1/2} \mathbf{A}^{1/2}`,
-    aligning square roots by solving a Procrustes problem [2]_.
-    This also holds for SPSD/HPSD matrices.
-    When the geodesic is not unique, which can happen for rank-deficient
-    matrices, one of the geodesics is returned.
+    \alpha \mathbf{B}^{1/2} \mathbf{U} \mathbf{V}^H` is the straight line
+    between square roots aligned by the unitary polar factor
+    :math:`\mathbf{U} \mathbf{V}^H` of
+    :math:`\mathbf{B}^{1/2} \mathbf{A}^{1/2} =
+    \mathbf{U} \mathbf{\Sigma} \mathbf{V}^H`, see Section 4 of [2]_.
+    This polar factor solves the Procrustes problem of Theorem 1 of [2]_.
+    As this theorem holds for SPSD/HPSD matrices, so does this formula.
+    For rank-deficient matrices, the geodesic may not be unique, as shown for
+    fixed-rank matrices in Proposition 5.1 of [3]_: one of them is returned.
 
     :math:`\mathbf{C}` is equal to :math:`\mathbf{A}` if :math:`\alpha` = 0,
     and :math:`\mathbf{B}` if :math:`\alpha` = 1.
@@ -435,6 +437,11 @@ def geodesic_wasserstein(A, B, alpha=0.5):
         <https://www.sciencedirect.com/science/article/pii/S0723086918300021>`_
         R. Bhatia, T. Jain, Y. Lim. Expositiones mathematicae, 2019, 37,
         pp. 165-191.
+    .. [3] `Quotient geometry with simple geodesics for the manifold of
+        fixed-rank positive-semidefinite matrices
+        <https://doi.org/10.1137/18M1231389>`_
+        E. Massart, P.-A. Absil. SIAM Journal on Matrix Analysis and
+        Applications, 2020, 41 (1), pp. 171-198.
     """  # noqa
     alpha = _check_alpha(alpha, A)
     xp = get_namespace(A)
