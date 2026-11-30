@@ -444,7 +444,7 @@ def geodesic_wasserstein(A, B, alpha=0.5):
         Applications, 2020, 41 (1), pp. 171-198.
     """  # noqa
     alpha = _check_alpha(alpha, A)
-    xp = get_namespace(A)
+    xp = get_namespace(A, B)
     A12, B12 = sqrtm(A, min=0), sqrtm(B, min=0)
     U, _, Vh = xp.linalg.svd(B12 @ A12)
     G = (1 - alpha) * A12 + alpha * (B12 @ U @ Vh)
