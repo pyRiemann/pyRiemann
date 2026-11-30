@@ -10,10 +10,6 @@ A catalog of new features, improvements, and bug-fixes in each release.
 v0.13.dev
 ---------
 
-- Correct :func:`pyriemann.geometry.distance.distance_wasserstein` for
-  rank-deficient SPSD/HPSD matrices.
-  :pr:`521` by :user:`sylvchev`
-
 - Correct medians for identical matrices.
   :pr:`507` by :user:`ktz03`
 
@@ -161,6 +157,10 @@ v0.13.dev
 - Fix module-level ``__getattr__`` of ``pyriemann.clustering`` returning ``None`` instead of
   raising ``AttributeError`` for unknown attributes.
   :pr:`522` by :user:`larsoner`
+
+- Correct :func:`pyriemann.geometry.distance.distance_wasserstein` for
+  rank-deficient SPSD/HPSD matrices.
+  :pr:`521` by :user:`sylvchev`
 
 v0.12 (July 2026)
 -----------------
