@@ -374,6 +374,21 @@ def test_mean_property_invariance_congruence(kind, kindW, mean, get_mats):
     assert W @ mean(X) @ Wh == approx(mean(W @ X @ Wh))
 
 
+@pytest.mark.parametrize("kind", ["real", "comp"])
+@pytest.mark.parametrize("mean", [
+    mean_euclid,
+    mean_wasserstein,
+])
+def test_mean_property_rank_deficient(kind, mean, get_mats):
+    """Test mean of SPSD/HPSD matrices"""
+    n_matrices, n_channels = 10, 5
+    # exactly rank-deficient, while kind="spsd" has a smallest eigenvalue 1e-10
+    Y = get_mats(n_matrices, [n_channels, n_channels - 1], kind)
+    M = mean(Y @ Y.conj().mT)
+    xp = get_namespace(M)
+    assert not xp.any(xp.isnan(M))
+
+
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 @pytest.mark.parametrize("mean", [
     mean_alm,
