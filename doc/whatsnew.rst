@@ -158,8 +158,9 @@ v0.13.dev
   raising ``AttributeError`` for unknown attributes.
   :pr:`522` by :user:`larsoner`
 
-- Correct :func:`pyriemann.geometry.distance.distance_wasserstein` and
-  :func:`pyriemann.geometry.tangentspace.log_map_wasserstein` for
+- Enhance :func:`pyriemann.geometry.distance.distance_wasserstein`,
+  :func:`pyriemann.geometry.tangentspace.log_map_wasserstein` and
+  :func:`pyriemann.geometry.mean.mean_wasserstein` to be robust for
   rank-deficient SPSD/HPSD matrices, adding parameter ``min`` to
   :func:`pyriemann.geometry.base.sqrtm`.
   :pr:`521` by :user:`sylvchev`

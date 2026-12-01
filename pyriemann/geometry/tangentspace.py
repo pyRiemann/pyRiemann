@@ -509,7 +509,7 @@ def log_map_riemann(X, Cref, *, C12=False):
 def log_map_wasserstein(X, Cref, **kwargs):
     r"""Project matrices in tangent space by Wasserstein logarithmic map.
 
-    The projection of a matrix :math:`\mathbf{X}` from SPD/HPD manifold
+    The projection of a matrix :math:`\mathbf{X}` from SPSD/HPSD cone
     to tangent space by the Wasserstein logarithmic map
     according to a SPD/HPD reference matrix :math:`\mathbf{C}_\text{ref}` is
     given in Proposition 9 of [1]_:
@@ -521,7 +521,7 @@ def log_map_wasserstein(X, Cref, **kwargs):
     Parameters
     ----------
     X : ndarray, shape (..., n, n)
-        SPSD/HPSD matrices.
+        Matrices in SPSD/HPSD cone.
     Cref : ndarray, shape (n, n)
         Reference SPD/HPD matrix.
 
@@ -536,7 +536,7 @@ def log_map_wasserstein(X, Cref, **kwargs):
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
-        Add support for SPSD/HPSD matrices.
+        Ensure log map robust for PSD matrices.
 
     References
     ----------
