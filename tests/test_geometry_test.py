@@ -87,6 +87,17 @@ def test_is_pos_semi_def(rndstate):
     assert not is_pos_semi_def(np.ones((n, n + 1)))
 
 
+@pytest.mark.parametrize("is_psd", [
+    is_pos_semi_def, is_sym_pos_semi_def, is_herm_pos_semi_def,
+])
+def test_is_pos_semi_def_tol(is_psd):
+    """Test tolerance on negative eigen values"""
+    X = np.diag([1.0, 0.5, -1e-14])
+    assert not is_psd(X)
+    assert is_psd(X, tol=1e-12)
+    assert not is_psd(X, tol=1e-15)
+
+
 @pytest.mark.parametrize("is_xxx_pos_def", [is_sym_pos_def, is_herm_pos_def])
 def test_is_sym_pos_def(rndstate, is_xxx_pos_def):
     assert is_xxx_pos_def(np.eye(n))
