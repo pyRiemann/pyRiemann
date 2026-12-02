@@ -29,6 +29,7 @@ from pyriemann.geometry.mean import (
     maskedmean_riemann,
     nanmean_riemann,
 )
+from pyriemann.geometry.test import is_sym_pos_def
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
@@ -155,11 +156,12 @@ def test_mean_weight_error(mean, get_mats, get_weights):
         nanmean_riemann
     ]
 )
-def test_mean_warning_convergence_not_reached(mean, get_mats):
+def test_mean_convergence_not_reached(mean, get_mats):
     n_matrices, n_channels = 3, 2
     X = get_mats(n_matrices, n_channels, "spd")
     with pytest.warns(UserWarning):
-        mean(X, maxiter=0)
+        M = mean(X, maxiter=0)
+    assert is_sym_pos_def(M)
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
