@@ -166,8 +166,9 @@ v0.13.dev
   :pr:`521` by :user:`sylvchev`
 
 - Correct non-convergence path for :func:`pyriemann.geometry.mean.mean_alm`,
-  :func:`pyriemann.geometry.mean.mean_bmp` and :func:`pyriemann.geometry.mean.mean_cheap`.
-  :pr:`xxx` by :user:`qbarthelemy`
+  :func:`pyriemann.geometry.mean.mean_bmp` and 
+  :func:`pyriemann.geometry.mean.mean_cheap`.
+  :pr:`525` by :user:`qbarthelemy`
 
 v0.12 (July 2026)
 -----------------
