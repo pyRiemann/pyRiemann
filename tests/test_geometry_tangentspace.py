@@ -114,6 +114,26 @@ def test_maps_log_exp(kind, log_map_, exp_map_, get_mats):
     assert exp_map_(log_map_(X, C), C) == approx(X)
 
 
+@pytest.mark.numpy_only
+def test_map_wasserstein_implementation(get_mats):
+    """Wasserstein map with sqrtm applied to non-symmetric products"""
+    n_matrices, n_channels = 10, 5
+    X = get_mats(n_matrices, n_channels, "spd")
+    C = get_mats(1, n_channels, "spd")[0]
+    T1 = log_map_wasserstein(X, C)
+    from scipy.linalg import sqrtm
+    T2 = sqrtm(X @ C) + sqrtm(C @ X) - 2 * C
+    assert T1 == approx(T2)
+
+
+@pytest.mark.parametrize("kindX, kindC", [("spsd", "spd"), ("hpsd", "hpd")])
+def test_map_wasserstein_rank_deficient(kindX, kindC, get_mats):
+    n_matrices, n_channels = 10, 5
+    X = get_mats(n_matrices, n_channels, kindX)
+    C = get_mats(1, n_channels, kindC)[0]
+    assert exp_map_wasserstein(log_map_wasserstein(X, C), C) == approx(X)
+
+
 @pytest.mark.parametrize("n_dim1, n_dim2", [(4, 5), (5, 4)])
 @pytest.mark.parametrize("kind", ["real", "comp"])
 def test_map_euclid(n_dim1, n_dim2, kind, get_mats):
@@ -169,8 +189,8 @@ def test_vec_and_unvec_equal_identity(vec, unvec, get_mats):
 @pytest.mark.parametrize("metric", metrics)
 def test_tangent_space(vec, metric, get_mats):
     n_matrices, n_channels = 5, 4
-    X = get_mats(n_matrices, n_channels, "spd")
-    Cref = get_mats(1, n_channels, "spd")[0]
+    X = get_mats(n_matrices, n_channels, "hpd")
+    Cref = get_mats(1, n_channels, "hpd")[0]
 
     T = tangent_space(X, Cref, metric=metric, vec=vec)
     if vec == vec_upper:

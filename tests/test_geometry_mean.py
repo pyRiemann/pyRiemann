@@ -374,6 +374,19 @@ def test_mean_property_invariance_congruence(kind, kindW, mean, get_mats):
     assert W @ mean(X) @ Wh == approx(mean(W @ X @ Wh))
 
 
+@pytest.mark.parametrize("kind", ["spsd", "hpsd"])
+@pytest.mark.parametrize("mean", [
+    mean_euclid,
+    mean_wasserstein,
+])
+def test_mean_property_rank_deficient(kind, mean, get_mats):
+    n_matrices, n_channels = 10, 5
+    X = get_mats(n_matrices, n_channels, kind)
+    M = mean(X)
+    xp = get_namespace(M)
+    assert not xp.any(xp.isnan(M))
+
+
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 @pytest.mark.parametrize("mean", [
     mean_alm,

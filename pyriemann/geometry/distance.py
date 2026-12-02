@@ -644,6 +644,8 @@ def distance_wasserstein(A, B, squared=False):
         Add support for HPD matrices.
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Ensure distance robust for PSD matrices.
 
     See Also
     --------
@@ -662,8 +664,8 @@ def distance_wasserstein(A, B, squared=False):
         pp. 165-191.
     """  # noqa
     xp = check_matrix_pair(A, B)
-    B12 = sqrtm(B)
-    d2 = xp.real(xp.linalg.trace(A + B - 2 * sqrtm(B12 @ A @ B12)))
+    B12 = sqrtm(B, min=0)
+    d2 = xp.real(xp.linalg.trace(A + B - 2 * sqrtm(B12 @ A @ B12, min=0)))
     d2 = xp.clip(d2, 0, None)
     return d2 if squared else xp.sqrt(d2)
 

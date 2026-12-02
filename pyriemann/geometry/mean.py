@@ -1025,7 +1025,7 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
 
 @_vectorize_nd(n_axes=3)
 def mean_wasserstein(X, tol=10e-9, maxiter=50, init=None, sample_weight=None):
-    r"""Mean of SPD/HPD matrices according to the Wasserstein metric.
+    r"""Mean of SPSD/HPSD matrices according to the Wasserstein metric.
 
     Wasserstein mean [1]_ is implemented as the inductive mean [2]_,
     adapted to the same convergence criterion as the Riemannian mean.
@@ -1033,7 +1033,7 @@ def mean_wasserstein(X, tol=10e-9, maxiter=50, init=None, sample_weight=None):
     Parameters
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
-        Set of SPD/HPD matrices.
+        Set of SPSD/HPSD matrices.
     tol : float, default=10e-9
         Tolerance to stop the gradient descent.
     maxiter : int, default=50
@@ -1056,6 +1056,8 @@ def mean_wasserstein(X, tol=10e-9, maxiter=50, init=None, sample_weight=None):
         Add support for HPD matrices.
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Ensure mean robust for PSD matrices.
 
     See Also
     --------
