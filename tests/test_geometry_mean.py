@@ -621,6 +621,24 @@ def test_mean_wasserstein_rank_output(kind, rndstate, backend):
         assert int(xp.sum(ev > 1e-8 * xp.max(ev))) == 2
 
 
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_mean_wasserstein_rank_common_kernel(kind, get_mats):
+    """Non-commuting inputs with a common kernel, as EEG with average
+    reference: the full-rank mean fails, the rank n-1 mean keeps the kernel"""
+    n_matrices, n = 6, 5
+    S = get_mats(n_matrices, n, kind)
+    xp = get_namespace(S)
+    ones = xp.ones((n, 1), dtype=S.dtype, device=device(S))
+    P = xp.eye(n, dtype=S.dtype, device=device(S)) - ones @ ones.T / n
+    X = P @ S @ P
+    with pytest.raises(ValueError):
+        mean_wasserstein(X)
+    M = mean_wasserstein(X, rank=n - 1, maxiter=500)
+    assert M @ ones == approx(xp.zeros_like(ones))
+    ev = xp.linalg.eigvalsh(M)
+    assert int(xp.sum(ev > 1e-8 * xp.max(ev))) == n - 1
+
+
 def test_mean_wasserstein_rank_error(get_mats):
     X = get_mats(3, 4, "spd")
     for rank in [0, 5]:
