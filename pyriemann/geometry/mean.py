@@ -208,6 +208,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     .. versionadded:: 0.12
     .. versionchanged:: 0.13
         Correct non-convergence path.
+        Corrects the use of weights.
 
     See Also
     --------
@@ -238,7 +239,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
             M_iter[h] = geodesic_riemann(
                 M[h],
                 mean_bmp(M[s], sample_weight=sample_weight[s]),
-                alpha=(n_matrices - 1) / n_matrices,
+                alpha=xp.sum(sample_weight[s]),
             )
 
         norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)

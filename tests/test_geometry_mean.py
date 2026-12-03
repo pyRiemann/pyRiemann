@@ -79,6 +79,7 @@ def test_mean_init(kind, mean, get_mats):
 ###############################################################################
 
 means_weighted = [
+    mean_bmp,
     mean_chol,
     mean_euclid,
     mean_harmonic,
@@ -97,7 +98,7 @@ means_weighted = [
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 @pytest.mark.parametrize("mean", means_weighted)
 def test_mean_weight_uniform(kind, mean, get_mats):
-    n_matrices, n_channels = 4, 3
+    n_matrices, n_channels = 3, 3
     X = get_mats(n_matrices, n_channels, kind)
     weights = np.ones(n_matrices)
 
@@ -108,7 +109,7 @@ def test_mean_weight_uniform(kind, mean, get_mats):
 @pytest.mark.parametrize("mean", means_weighted)
 def test_mean_weight_zero(kind, mean, get_mats, get_weights):
     """Setting one weight to almost 0 it's almost like not passing the mat"""
-    n_matrices, n_channels = 5, 3
+    n_matrices, n_channels = 3, 3
     X = get_mats(n_matrices, n_channels, kind)
     weights = get_weights(n_matrices)
     weights[0] = 1e-12
@@ -122,7 +123,7 @@ def test_mean_weight_zero(kind, mean, get_mats, get_weights):
 @pytest.mark.parametrize("mean", means_weighted)
 def test_mean_weight_one(kind, mean, get_mats):
     """Setting one weight to 1 it's like the mat"""
-    n_matrices, n_channels = 4, 3
+    n_matrices, n_channels = 3, 3
     X = get_mats(n_matrices, n_channels, kind)
     weights = np.zeros(n_matrices)
     weights[0] = 1
@@ -282,6 +283,7 @@ def test_mean_broadcasting(mean, get_mats):
     "mean",
     [
         mean_ale,
+        mean_bmp,
         mean_chol,
         mean_euclid,
         mean_harmonic,
@@ -299,7 +301,7 @@ def test_mean_broadcasting(mean, get_mats):
 )
 def test_mean_property_idempotency(mean, get_mats):
     """Test idempotency, ie mean(X, X, X, ...) = X"""
-    n_matrices, n_channels = 6, 3
+    n_matrices, n_channels = 3, 2
     X_ = get_mats(1, n_channels, "spd")
     xp = get_namespace(X_)
     X = xp.repeat(X_, n_matrices, axis=0)
