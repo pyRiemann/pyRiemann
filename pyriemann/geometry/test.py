@@ -217,13 +217,22 @@ def is_pos_def(X, tol=0.0, fast_mode=False):
         return bool(xp.all(_get_eigenvals(X) > tol))
 
 
-def is_pos_semi_def(X):
+def is_pos_semi_def(X, tol=0.0):
     """Check if all matrices are positive semi-definite (PSD).
+
+    A tolerance is needed because an eigenvalue that is exactly 0 cannot be
+    recovered numerically: it appears as a small number on the order of
+    +/- eps, which is negative roughly half the time.
 
     Parameters
     ----------
     X : ndarray, shape (..., n, n)
         The set of square matrices.
+    tol : float, default=0.0
+        Tolerance for negative eigen values:
+        eigen values greater than or equal to -tol are considered non-negative.
+
+        .. versionadded:: 0.13
 
     Returns
     -------
@@ -233,11 +242,13 @@ def is_pos_semi_def(X):
     Notes
     -----
     .. versionadded:: 0.3
+    .. versionchanged:: 0.13
+        Add parameter ``tol``.
     """
     xp = get_namespace(X)
     if not is_square(X):
         return False
-    return bool(xp.all(_get_eigenvals(X) >= 0.0))
+    return bool(xp.all(_get_eigenvals(X) >= -tol))
 
 
 def is_sym_pos_def(X, tol=0.0):
@@ -266,20 +277,31 @@ def is_sym_pos_def(X, tol=0.0):
     return is_sym(X) and is_pos_def(X, tol=tol)
 
 
-def is_sym_pos_semi_def(X):
+def is_sym_pos_semi_def(X, tol=0.0):
     """Check if all matrices are symmetric positive semi-definite (SPSD).
 
     Parameters
     ----------
     X : ndarray, shape (..., n, n)
         The set of square matrices.
+    tol : float, default=0.0
+        Tolerance for negative eigen values:
+        eigen values greater than or equal to -tol are considered non-negative.
+
+        .. versionadded:: 0.13
 
     Returns
     -------
     ret : bool
         True if all matrices are symmetric positive semi-definite.
+
+    Notes
+    -----
+    .. versionadded:: 0.3
+    .. versionchanged:: 0.13
+        Add parameter ``tol``.
     """
-    return is_sym(X) and is_pos_semi_def(X)
+    return is_sym(X) and is_pos_semi_def(X, tol=tol)
 
 
 def is_herm_pos_def(X, tol=0.0):
@@ -308,13 +330,18 @@ def is_herm_pos_def(X, tol=0.0):
     return is_hermitian(X) and is_pos_def(X, tol=tol)
 
 
-def is_herm_pos_semi_def(X):
+def is_herm_pos_semi_def(X, tol=0.0):
     """Check if all matrices are Hermitian positive semi-definite (HPSD).
 
     Parameters
     ----------
     X : ndarray, shape (..., n, n)
         The set of square matrices.
+    tol : float, default=0.0
+        Tolerance for negative eigen values:
+        eigen values greater than or equal to -tol are considered non-negative.
+
+        .. versionadded:: 0.13
 
     Returns
     -------
@@ -324,5 +351,7 @@ def is_herm_pos_semi_def(X):
     Notes
     -----
     .. versionadded:: 0.5
+    .. versionchanged:: 0.13
+        Add parameter ``tol``.
     """
-    return is_hermitian(X) and is_pos_semi_def(X)
+    return is_hermitian(X) and is_pos_semi_def(X, tol=tol)

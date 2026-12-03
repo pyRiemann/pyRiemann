@@ -446,3 +446,7 @@ def test_deprecation():
         PotatoField()
         assert len(w) >= 1
         assert issubclass(w[-1].category, DeprecationWarning)
+
+    import pyriemann.clustering
+    with pytest.raises(AttributeError, match="no attribute 'Foo'"):
+        pyriemann.clustering.Foo

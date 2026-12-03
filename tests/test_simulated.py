@@ -31,8 +31,7 @@ pytestmark = pytest.mark.numpy_only
 
 
 @pytest.mark.parametrize("kind", mat_kinds)
-def test_make_matrices_square(rndstate, kind):
-    """Test make_matrices for square matrices."""
+def test_make_matrices_kind(rndstate, kind):
     n_matrices, n_dim = 5, 3
     X = make_matrices(
         n_matrices=n_matrices,
@@ -76,14 +75,14 @@ def test_make_matrices_square(rndstate, kind):
         assert is_spd(X)
         assert is_spsd(X)
     elif kind == "spsd":
-        assert is_spsd(X)
-        assert not is_spd(X, tol=1e-9)
+        assert is_spsd(X, tol=1e-10)
+        assert not is_spd(X, tol=1e-10)
     elif kind == "hpd":
         assert is_hpd(X)
         assert is_hpsd(X)
     elif kind == "hpsd":
-        assert is_hpsd(X)
-        assert not is_hpd(X, tol=1e-9)
+        assert is_hpsd(X, tol=1e-10)
+        assert not is_hpd(X, tol=1e-10)
 
 
 @pytest.mark.parametrize("kind", ["real", "comp"])

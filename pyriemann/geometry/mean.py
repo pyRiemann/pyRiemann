@@ -1051,7 +1051,7 @@ def _mean_wasserstein_fixed_rank(X, M, rank, tol, maxiter, sample_weight):
 def mean_wasserstein(
     X, tol=10e-9, maxiter=50, init=None, sample_weight=None, rank=None
 ):
-    r"""Mean of SPD/HPD matrices according to the Wasserstein metric.
+    r"""Mean of SPSD/HPSD matrices according to the Wasserstein metric.
 
     Wasserstein mean [1]_ is implemented as the inductive mean [2]_,
     adapted to the same convergence criterion as the Riemannian mean.
@@ -1062,7 +1062,7 @@ def mean_wasserstein(
     Parameters
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
-        Set of SPD/HPD matrices, or SPSD/HPSD matrices when ``rank`` is given.
+        Set of SPSD/HPSD matrices.
     tol : float, default=10e-9
         Tolerance to stop the gradient descent.
     maxiter : int, default=50
@@ -1099,6 +1099,7 @@ def mean_wasserstein(
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
+        Ensure mean robust for PSD matrices.
         Add parameter ``rank``.
 
     See Also

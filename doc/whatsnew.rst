@@ -10,10 +10,6 @@ A catalog of new features, improvements, and bug-fixes in each release.
 v0.13.dev
 ---------
 
-- Correct :func:`pyriemann.geometry.distance.distance_wasserstein` for
-  rank-deficient SPSD/HPSD matrices.
-  :pr:`XXX` by :user:`sylvchev`
-
 - Correct medians for identical matrices.
   :pr:`507` by :user:`ktz03`
 
@@ -157,6 +153,17 @@ v0.13.dev
   and deprecate ``pyriemann.geometry.tangentspace.upper`` renamed into :func:`pyriemann.geometry.tangentspace.vec_upper`,
   and ``pyriemann.geometry.tangentspace.unupper`` into :func:`pyriemann.geometry.tangentspace.unvec_upper`.
   :pr:`518` by :user:`qbarthelemy`
+
+- Fix module-level ``__getattr__`` of ``pyriemann.clustering`` returning ``None`` instead of
+  raising ``AttributeError`` for unknown attributes.
+  :pr:`522` by :user:`larsoner`
+
+- Enhance :func:`pyriemann.geometry.distance.distance_wasserstein`,
+  :func:`pyriemann.geometry.tangentspace.log_map_wasserstein` and
+  :func:`pyriemann.geometry.mean.mean_wasserstein` to be robust for
+  rank-deficient SPSD/HPSD matrices, adding parameter ``min`` to
+  :func:`pyriemann.geometry.base.sqrtm`.
+  :pr:`521` by :user:`sylvchev`
 
 - Add parameter ``rank`` to :func:`pyriemann.geometry.mean.mean_wasserstein`,
   computing a fixed-rank Wasserstein mean of SPSD/HPSD matrices.

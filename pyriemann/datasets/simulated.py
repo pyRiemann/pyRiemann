@@ -180,7 +180,7 @@ def make_matrices(n_matrices, n_dim, kind, rs=None, return_params=False,
         )
     evals = rs.uniform(evals_low, evals_high, size=(n_matrices, n_dim))
     if kind in ("spsd", "hpsd"):
-        evals[..., -1] = 1e-10  # last eigen value set to almost zero
+        evals[..., -1] = 0  # last eigen value set to zero
 
     # eigen vectors
     if eigvecs_same:
