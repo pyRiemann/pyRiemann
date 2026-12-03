@@ -167,7 +167,7 @@ v0.13.dev
 
 - Add parameter ``rank`` to :func:`pyriemann.geometry.mean.mean_wasserstein`,
   computing a fixed-rank Wasserstein mean of SPSD/HPSD matrices.
-  :pr:`XXX` by :user:`sylvchev`
+  :pr:`526` by :user:`sylvchev`
 
 v0.12 (July 2026)
 -----------------
