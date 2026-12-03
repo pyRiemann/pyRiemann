@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 
 from conftest import approx, to_backend
+from pyriemann.geometry.base import invsqrtm, sqrtm
 from pyriemann.geometry.distance import distance_thompson, distance_wasserstein
 from pyriemann.geometry.geodesic import (
     geodesic,
@@ -208,6 +209,19 @@ def test_geodesic_thompson(kind, get_mats, rndstate):
     # Lemma 2.2 (ii) of [Lim2012]
     Gt = geodesic_thompson(A, B, alpha=0.5)
     assert distance_thompson(Gt, A) == approx(distance_thompson(Gt, B))
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_geodesic_wasserstein_implementation_spd(kind, get_mats, rndstate):
+    """Previous formula, valid only for SPD/HPD matrices"""
+    n_channels = 5
+    A, B = get_mats(2, n_channels, kind)
+    alpha = rndstate.uniform(0.01, 0.99)
+    A12, A12inv = sqrtm(A), invsqrtm(A)
+    AB12 = A12 @ sqrtm(A12 @ B @ A12) @ A12inv
+    C = (1 - alpha) ** 2 * A + alpha ** 2 * B \
+        + alpha * (1 - alpha) * (AB12 + AB12.conj().T)
+    assert geodesic_wasserstein(A, B, alpha) == approx(C)
 
 
 @pytest.mark.parametrize("kindQ", ["orth", "unit"])
