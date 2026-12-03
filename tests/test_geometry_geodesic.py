@@ -4,7 +4,11 @@ import pytest
 
 from conftest import approx, to_backend
 from pyriemann.geometry.base import invsqrtm, sqrtm
-from pyriemann.geometry.distance import distance_thompson, distance_wasserstein
+from pyriemann.geometry.distance import (
+    distance,
+    distance_thompson,
+    distance_wasserstein,
+)
 from pyriemann.geometry.geodesic import (
     geodesic,
     geodesic_chol,
@@ -118,6 +122,12 @@ def test_geodesic_properties(kind, metric, get_mats, rndstate):
     G1 = geodesic(A, geodesic(A, B, beta, metric=metric), alpha, metric=metric)
     G2 = geodesic(A, B, alpha * beta, metric=metric)
     assert G1 == approx(G2)
+
+    # shortest path at constant speed
+    G = geodesic(A, B, alpha, metric=metric)
+    d = distance(A, B, metric=metric)
+    assert distance(A, G, metric=metric) == approx(alpha * d)
+    assert distance(G, B, metric=metric) == approx((1 - alpha) * d)
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
