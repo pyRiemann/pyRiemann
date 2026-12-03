@@ -375,7 +375,7 @@ def geodesic_wasserstein(A, B, alpha=0.5):
     r"""Wasserstein geodesic between SPSD/HPSD matrices.
 
     The matrix at position :math:`\alpha` on the Wasserstein geodesic between
-    two SPD/HPD matrices :math:`\mathbf{A}` and :math:`\mathbf{B}` is
+    two SPSD/HPSD matrices :math:`\mathbf{A}` and :math:`\mathbf{B}` is
     given in Proposition 4 of [1]_:
 
     .. math::
@@ -420,7 +420,7 @@ def geodesic_wasserstein(A, B, alpha=0.5):
         Add support for NumPy and PyTorch.
         Add support for array-valued alpha.
     .. versionchanged:: 0.13
-        Add support for SPSD/HPSD matrices.
+        Add support for PSD matrices.
 
     See Also
     --------
