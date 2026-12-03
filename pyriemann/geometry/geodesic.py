@@ -385,6 +385,9 @@ def geodesic_wasserstein(A, B, alpha=0.5):
         \mathbf{C} = (1-\alpha)^2\mathbf{A} + \alpha^2\mathbf{B} +
           \alpha(1-\alpha)((\mathbf{AB})^{1/2} + (\mathbf{BA})^{1/2})
 
+    :math:`\mathbf{C}` is equal to :math:`\mathbf{A}` if :math:`\alpha` = 0,
+    and :math:`\mathbf{B}` if :math:`\alpha` = 1.
+
     It is computed as :math:`\mathbf{C} = \mathbf{G} \mathbf{G}^H`, where
     :math:`\mathbf{G} = (1-\alpha) \mathbf{A}^{1/2} +
     \alpha \mathbf{B}^{1/2} \mathbf{U} \mathbf{V}^H` is the straight line
@@ -396,9 +399,6 @@ def geodesic_wasserstein(A, B, alpha=0.5):
     As this theorem holds for SPSD/HPSD matrices, so does this formula.
     For rank-deficient matrices, the geodesic may not be unique, as shown for
     fixed-rank matrices in Proposition 5.1 of [3]_: one of them is returned.
-
-    :math:`\mathbf{C}` is equal to :math:`\mathbf{A}` if :math:`\alpha` = 0,
-    and :math:`\mathbf{B}` if :math:`\alpha` = 1.
 
     Parameters
     ----------
