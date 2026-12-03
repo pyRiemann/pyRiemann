@@ -31,8 +31,7 @@ pytestmark = pytest.mark.numpy_only
 
 
 @pytest.mark.parametrize("kind", mat_kinds)
-def test_make_matrices_square(rndstate, kind):
-    """Test make_matrices for square matrices."""
+def test_make_matrices_kind(rndstate, kind):
     n_matrices, n_dim = 5, 3
     X = make_matrices(
         n_matrices=n_matrices,
@@ -76,14 +75,14 @@ def test_make_matrices_square(rndstate, kind):
         assert is_spd(X)
         assert is_spsd(X)
     elif kind == "spsd":
-        assert is_spsd(X)
-        assert not is_spd(X, tol=1e-9)
+        assert is_spsd(X, tol=1e-10)
+        assert not is_spd(X, tol=1e-10)
     elif kind == "hpd":
         assert is_hpd(X)
         assert is_hpsd(X)
     elif kind == "hpsd":
-        assert is_hpsd(X)
-        assert not is_hpd(X, tol=1e-9)
+        assert is_hpsd(X, tol=1e-10)
+        assert not is_hpd(X, tol=1e-10)
 
 
 @pytest.mark.parametrize("kind", ["real", "comp"])
@@ -197,6 +196,16 @@ def test_make_outliers(rndstate, get_mats, n_matrices, n_dim):
     mean, sigma = get_mats(1, n_dim, "spd")[0], 0.5
     X = make_outliers(n_matrices, mean, sigma, random_state=None)
     assert X.shape == (n_matrices, n_dim, n_dim)
+
+
+def test_make_outliers_random_state(get_mats):
+    """Test that outliers are distinct and reproducible with an int seed."""
+    n_matrices, n_dim = 5, 3
+    mean, sigma = get_mats(1, n_dim, "spd")[0], 0.5
+    X1 = make_outliers(n_matrices, mean, sigma, random_state=42)
+    assert len(np.unique(X1, axis=0)) == n_matrices
+    X2 = make_outliers(n_matrices, mean, sigma, random_state=42)
+    assert_array_almost_equal(X1, X2)
 
 
 @pytest.mark.parametrize("n_vertices", [1, 2, 3, 5])

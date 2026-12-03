@@ -10,6 +10,9 @@ A catalog of new features, improvements, and bug-fixes in each release.
 v0.13.dev
 ---------
 
+- Correct medians for identical matrices.
+  :pr:`507` by :user:`ktz03`
+
 - Update pyRiemann from Python 3.10 - 3.12 to 3.11 - 3.13.
   :pr:`462` by :user:`qbarthelemy`
 
@@ -30,7 +33,7 @@ v0.13.dev
   transport with the Bures-Wasserstein metric.
   :pr:`476` by :user:`AmitSubhash`
 
-- Deprecate ``pyriemann.geometry.ajd.rjd()`` renamed into :func:`pyriemann.geometry.ajd.jade`, and transpose outputed diagonalizer.
+- Deprecate ``pyriemann.geometry.ajd.rjd()`` renamed into :func:`pyriemann.geometry.ajd.jade`, and transpose output diagonalizer.
   :pr:`474` by :user:`gaoflow`
 
 - Update ``array-api-compat`` from >=1.11 to >=1.14, and replace the deprecated
@@ -120,6 +123,48 @@ v0.13.dev
 - Correct :class:`pyriemann.datasets.RandomOverSampler` when sampling HPD matrices.
   :pr:`508` by :user:`qbarthelemy`
 
+- Correct :class:`pyriemann.estimation.Shrinkage` when shrinking HPD matrices.
+  :pr:`510` by :user:`qbarthelemy`
+
+- Correct :class:`pyriemann.transfer.TLEstimator` which fitted its parameter
+  ``estimator`` in place.
+  :pr:`511` by :user:`qbarthelemy`
+
+- Correct :class:`pyriemann.clustering.Kmeans` which was seen as a classifier by scikit-learn,
+  and align it on scikit-learn: inertia is now the sum of squared distances,
+  and ``score()`` returns the opposite of inertia instead of an accuracy.
+  :pr:`513` by :user:`qbarthelemy`
+  
+- Fix :class:`pyriemann.regression.SVR` used with ``kernel_fct="precomputed"``.
+  :pr:`514` by :user:`qbarthelemy`
+
+- Add example on Riemannian Mean Pooling of language model token metrics,
+  classifying CoLA sentences from SPD matrices with
+  :class:`pyriemann.preprocessing.Whitening` and
+  :class:`pyriemann.tangentspace.TangentSpace`.
+  :pr:`512` by :user:`SzczepanK112` and :user:`gcattan`
+
+- Complete documentation of :class:`pyriemann.transfer.TLCenter` about
+  class-imbalanced domains, and correction of this bias with class-balanced
+  sample weights. Enhance example on RPA steps accordingly.
+  :pr:`515` by :user:`Fexar123`
+
+- Add :func:`pyriemann.geometry.tangentspace.vec_herm` and :func:`pyriemann.geometry.tangentspace.unvec_herm`,
+  and deprecate ``pyriemann.geometry.tangentspace.upper`` renamed into :func:`pyriemann.geometry.tangentspace.vec_upper`,
+  and ``pyriemann.geometry.tangentspace.unupper`` into :func:`pyriemann.geometry.tangentspace.unvec_upper`.
+  :pr:`518` by :user:`qbarthelemy`
+
+- Fix module-level ``__getattr__`` of ``pyriemann.clustering`` returning ``None`` instead of
+  raising ``AttributeError`` for unknown attributes.
+  :pr:`522` by :user:`larsoner`
+
+- Enhance :func:`pyriemann.geometry.distance.distance_wasserstein`,
+  :func:`pyriemann.geometry.tangentspace.log_map_wasserstein` and
+  :func:`pyriemann.geometry.mean.mean_wasserstein` to be robust for
+  rank-deficient SPSD/HPSD matrices, adding parameter ``min`` to
+  :func:`pyriemann.geometry.base.sqrtm`.
+  :pr:`521` by :user:`sylvchev`
+
 - Correct :class:`pyriemann.preprocessing.Whitening` with ``dim_red={"expl_var": val}``,
   which could select one component too many, and ``partial_fit()`` on an unfitted
   instance, which ignored ``dim_red`` and computed filters different from ``fit()``.
@@ -187,7 +232,7 @@ v0.12 (July 2026)
 v0.11 (April 2026)
 ------------------
 
-- Enhance ``pyriemann.datasets.sample_gaussian_spd()`` adding support for dispersion defined as a covariance matrix.
+- Enhance ``pyriemann.datasets.sample_gaussian_spd()`` adding support for covariance matrix ``sigma``.
   :pr:`412` by :user:`thibaultdesurrel`
 
 - Add :class:`pyriemann.clustering.GaussianMixture`.
@@ -529,9 +574,9 @@ v0.4 (Feb 2023)
 - Add exponential and logarithmic maps for three main metrics: ``"euclid"``, ``"logeuclid"`` and ``"riemann"``.
   :func:`pyriemann.geometry.tangentspace.tangent_space` is splitted in two steps:
   (i) ``log_map_*()`` projecting SPD matrices into tangent space depending on the metric; and
-  (ii) :func:`pyriemann.geometry.tangentspace.upper` taking the upper triangular part of matrices.
+  (ii) ``upper()`` taking the upper triangular part of matrices.
   Similarly, :func:`pyriemann.geometry.tangentspace.untangent_space` is splitted into
-  (i) :func:`pyriemann.geometry.tangentspace.unupper` and (ii) ``exp_map_*()``.
+  (i) ``unupper()`` and (ii) ``exp_map_*()``.
   The different metrics for tangent space mapping can now be defined into :class:`pyriemann.tangentspace.TangentSpace`,
   then used for ``transform()`` as well as for ``inverse_transform()``.
   :pr:`195` by :user:`qbarthelemy`

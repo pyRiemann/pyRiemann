@@ -274,6 +274,17 @@ def test_distance_property_invariance_congruence(kind, kindW, dist, get_mats):
     assert dist(A, B) == approx(dist(WAW, WBW))
 
 
+@pytest.mark.parametrize("kind", ["spsd", "hpsd"])
+@pytest.mark.parametrize("dist", [
+    distance_euclid,
+    distance_wasserstein,
+])
+def test_distance_property_rank_deficient(kind, dist, get_mats):
+    A, B = get_mats(2, n_dim=32, kind=kind)
+    xp = get_namespace(A)
+    assert not xp.isnan(dist(A, B))
+
+
 @pytest.mark.parametrize("n_dim1, n_dim2", [(4, 5), (5, 4)])
 @pytest.mark.parametrize("kind", ["real", "comp"])
 def test_distance_euclid(n_dim1, n_dim2, kind, get_mats):
@@ -380,6 +391,20 @@ def test_distance_thompson_implementation(kind, get_mats):
     # Eq(1.4) in [Mostajeran2024]
     d2 = xp.log(max(xp.max(_eigvalsh(A, B)), xp.max(_eigvalsh(B, A))))
     assert d == approx(d2)
+
+
+@pytest.mark.parametrize("kindQ", ["orth", "unit"])
+def test_distance_wasserstein_rank_deficient(kindQ, get_mats):
+    """Commuting rank-deficient matrices: d^2 = sum (sqrt(a) - sqrt(b))^2"""
+    Q = get_mats(1, 4, kindQ)[0]
+    xp = get_namespace(Q)
+    a = xp.asarray([4., 1., 0., 0.], dtype=Q.dtype, device=device(Q))
+    b = xp.asarray([1., 0., 0., 0.], dtype=Q.dtype, device=device(Q))
+    A = (Q * a) @ xp.conj(Q).T
+    B = (Q * b) @ xp.conj(Q).T
+    assert distance_wasserstein(A, B, squared=True) == approx(2.)
+    assert distance_wasserstein(B, A, squared=True) == approx(2.)
+    assert distance_wasserstein(B, B, squared=True) == approx(0., abs=1e-10)
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
