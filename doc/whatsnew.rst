@@ -166,9 +166,11 @@ v0.13.dev
   :pr:`521` by :user:`sylvchev`
 
 - Correct :class:`pyriemann.preprocessing.Whitening` with ``dim_red={"expl_var": val}``,
-  which could select one component too many, and ``partial_fit()`` on an unfitted
-  instance, which ignored ``dim_red`` and computed filters different from ``fit()``.
-  :pr:`510` by :user:`qbarthelemy`
+  which could select one component too many, ``partial_fit()`` on an unfitted
+  instance, which ignored ``dim_red`` and computed filters different from ``fit()``,
+  and ``partial_fit()`` after ``fit()`` with ``dim_red=None``, which switched to
+  filters different from those of ``fit()``.
+  :pr:`509` by :user:`qbarthelemy`
 
 v0.12 (July 2026)
 -----------------
