@@ -3,7 +3,11 @@ import numpy as np
 import pytest
 
 from conftest import approx, to_backend
-from pyriemann.geometry.distance import distance_thompson
+from pyriemann.geometry.base import invsqrtm, sqrtm
+from pyriemann.geometry.distance import (
+    distance,
+    distance_thompson,
+)
 from pyriemann.geometry.geodesic import (
     geodesic,
     geodesic_chol,
@@ -28,12 +32,21 @@ metrics = [
 ]
 
 
-def assert_geodesics(metric, A, B, M):
+def assert_points_on_geodesic(metric, A, B, M):
+    """Assert starting, midpoint, and ending points of geodesic"""
     assert geodesic(A, B, 0, metric=metric) == approx(A)
     assert geodesic(A, B, 1, metric=metric) == approx(B)
     if metric == "thompson":
         pytest.skip()
     assert geodesic(A, B, 0.5, metric=metric) == approx(M)
+
+
+def assert_shortest_path_at_constant_speed(metric, A, B, alpha):
+    """Assert d(A, G) = alpha d(A, B) and d(G, B) = (1 - alpha) d(A, B)"""
+    G = geodesic(A, B, alpha, metric=metric)
+    d = distance(A, B, metric=metric)
+    assert distance(A, G, metric=metric) == approx(alpha * d)
+    assert distance(G, B, metric=metric) == approx((1 - alpha) * d)
 
 
 @pytest.mark.parametrize(
@@ -87,7 +100,7 @@ def test_geodesic_eye(metric):
         b = (9/2 - np.sqrt(8))
     else:
         b = 2
-    assert_geodesics(metric, a * eye, b * eye, eye)
+    assert_points_on_geodesic(metric, a * eye, b * eye, eye)
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
@@ -97,7 +110,7 @@ def test_geodesic_random(kind, metric, get_mats):
     X = get_mats(n_matrices, n_channels, kind)
     A, B = X[0], X[1]
     M = gmean(X, metric=metric)
-    assert_geodesics(metric, A, B, M)
+    assert_points_on_geodesic(metric, A, B, M)
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
@@ -117,6 +130,8 @@ def test_geodesic_properties(kind, metric, get_mats, rndstate):
     G1 = geodesic(A, geodesic(A, B, beta, metric=metric), alpha, metric=metric)
     G2 = geodesic(A, B, alpha * beta, metric=metric)
     assert G1 == approx(G2)
+
+    assert_shortest_path_at_constant_speed(metric, A, B, alpha)
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
@@ -170,6 +185,9 @@ def test_geodesic_property_invariance_congruence(kind, kindW, gfun,
     assert W @ gfun(A, B, alpha) @ W.conj().T == approx(gfun(WAW, WBW, alpha))
 
 
+###############################################################################
+
+
 @pytest.mark.parametrize("n_dim1, n_dim2", [(4, 5), (5, 4)])
 @pytest.mark.parametrize("kind", ["real", "comp"])
 def test_geodesic_euclid(n_dim1, n_dim2, kind, get_mats):
@@ -208,6 +226,48 @@ def test_geodesic_thompson(kind, get_mats, rndstate):
     # Lemma 2.2 (ii) of [Lim2012]
     Gt = geodesic_thompson(A, B, alpha=0.5)
     assert distance_thompson(Gt, A) == approx(distance_thompson(Gt, B))
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_geodesic_wasserstein_implementation_spd(kind, get_mats, rndstate):
+    """Previous formula, valid only for SPD/HPD matrices"""
+    n_channels = 5
+    A, B = get_mats(2, n_channels, kind)
+    alpha = rndstate.uniform(0.01, 0.99)
+    A12, A12inv = sqrtm(A), invsqrtm(A)
+    AB12 = A12 @ sqrtm(A12 @ B @ A12) @ A12inv
+    G = (1 - alpha) ** 2 * A + alpha ** 2 * B \
+        + alpha * (1 - alpha) * (AB12 + AB12.conj().T)
+    assert geodesic_wasserstein(A, B, alpha) == approx(G)
+
+
+@pytest.mark.parametrize("kindQ", ["orth", "unit"])
+def test_geodesic_wasserstein_commuting(kindQ, get_mats):
+    """Commuting matrices: C = Q ((1 - alpha) sqrt(a) + alpha sqrt(b))^2 Q^H"""
+    Q = get_mats(1, 4, kindQ)[0]
+    xp = get_namespace(Q)
+
+    def get_commuting(d):
+        d = xp.asarray(d, dtype=Q.dtype, device=device(Q))
+        return (Q * d) @ xp.conj(Q).T
+
+    A, B = get_commuting([4., 1., 0., 0.]), get_commuting([1., 0., 0., 0.])
+    C = get_commuting([2.25, 0.25, 0., 0.])  # alpha = 0.5
+    assert geodesic_wasserstein(A, B, 0.5) == approx(C)
+    assert geodesic_wasserstein(B, A, 0.5) == approx(C)
+
+
+@pytest.mark.parametrize("rankA, rankB", [(4, 3), (5, 3), (3, 5)])
+@pytest.mark.parametrize("kind", ["real", "comp"])
+def test_geodesic_wasserstein_rank_deficient(kind, rankA, rankB, get_mats):
+    n_channels, alpha = 5, 0.3  # rank 5 gives a SPD/HPD matrix
+    YA = get_mats(1, [n_channels, rankA], kind)[0]
+    YB = get_mats(1, [n_channels, rankB], kind)[0]
+    A, B = YA @ YA.conj().T, YB @ YB.conj().T
+    assert_shortest_path_at_constant_speed("wasserstein", A, B, alpha)
+
+
+###############################################################################
 
 
 def test_geodesic_alpha_error_type(get_mats):
@@ -276,3 +336,18 @@ def test_geodesic_alpha_array(geo, get_mats, rndstate):
         axis=0,
     )
     assert geo(A, B, alpha) == approx(G)
+
+
+@pytest.mark.parametrize("metric", metrics)
+def test_geodesic_alpha_array_mixed_precision(metric, get_mats, rndstate):
+    """Float32 matrices with a float64 alpha array"""
+    n_matrices, n_channels = 3, 4
+    A = get_mats(n_matrices, n_channels, "spd")
+    B = get_mats(n_matrices, n_channels, "spd")
+    xp = get_namespace(A)
+    alpha = xp.asarray(rndstate.uniform(0, 1, size=n_matrices),
+                       device=device(A))
+    A32, B32 = xp.astype(A, xp.float32), xp.astype(B, xp.float32)
+    C = geodesic(A32, B32, alpha, metric=metric)
+    assert C.dtype == A32.dtype
+    assert C == approx(geodesic(A, B, alpha, metric=metric), abs=1e-5)

@@ -165,6 +165,10 @@ v0.13.dev
   :func:`pyriemann.geometry.base.sqrtm`.
   :pr:`521` by :user:`sylvchev`
 
+- Correct :func:`pyriemann.geometry.geodesic.geodesic_wasserstein` for
+  rank-deficient SPSD/HPSD matrices.
+  :pr:`524` by :user:`sylvchev`
+
 v0.12 (July 2026)
 -----------------
 
