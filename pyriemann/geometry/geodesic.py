@@ -26,6 +26,8 @@ def _check_alpha(alpha, X, axis=(-2, -1)):
                 f"alpha must have shape {expected_shape}, got {alpha.shape}."
             )
         alpha = xpa.expand_dims(alpha, axis=axis)
+        # same precision as X, as for a float alpha
+        alpha = xpa.astype(alpha, xpx.real(X).dtype)
     else:
         raise ValueError(
             f"alpha must be a float or an array, got {type(alpha)}."
@@ -354,6 +356,7 @@ def geodesic_thompson(A, B, alpha=0.5):
         SIAM Journal on Matrix Analysis and Applications, 2024
     """
     xp = check_matrix_pair(A, B, require_square=True)
+    alpha = _check_alpha(alpha, A, axis=())
     E = _eigvalsh(B, A)
     Emin, Emax = xp.min(E, axis=-1), xp.max(E, axis=-1)
     Emin_a, Emax_a = Emin ** alpha, Emax ** alpha
@@ -372,10 +375,10 @@ def geodesic_thompson(A, B, alpha=0.5):
 
 
 def geodesic_wasserstein(A, B, alpha=0.5):
-    r"""Wasserstein geodesic between SPD/HPD matrices.
+    r"""Wasserstein geodesic between SPSD/HPSD matrices.
 
     The matrix at position :math:`\alpha` on the Wasserstein geodesic between
-    two SPD/HPD matrices :math:`\mathbf{A}` and :math:`\mathbf{B}` is
+    two SPSD/HPSD matrices :math:`\mathbf{A}` and :math:`\mathbf{B}` is
     given in Proposition 4 of [1]_:
 
     .. math::
@@ -385,12 +388,24 @@ def geodesic_wasserstein(A, B, alpha=0.5):
     :math:`\mathbf{C}` is equal to :math:`\mathbf{A}` if :math:`\alpha` = 0,
     and :math:`\mathbf{B}` if :math:`\alpha` = 1.
 
+    It is computed as :math:`\mathbf{C} = \mathbf{G} \mathbf{G}^H`, where
+    :math:`\mathbf{G} = (1-\alpha) \mathbf{A}^{1/2} +
+    \alpha \mathbf{B}^{1/2} \mathbf{U} \mathbf{V}^H` is the straight line
+    between square roots aligned by the unitary polar factor
+    :math:`\mathbf{U} \mathbf{V}^H` of
+    :math:`\mathbf{B}^{1/2} \mathbf{A}^{1/2} =
+    \mathbf{U} \mathbf{\Sigma} \mathbf{V}^H`, see Section 4 of [2]_.
+    This polar factor solves the Procrustes problem of Theorem 1 of [2]_.
+    As this theorem holds for SPSD/HPSD matrices, so does this formula.
+    For rank-deficient matrices, the geodesic may not be unique, as shown for
+    fixed-rank matrices in Proposition 5.1 of [3]_: one of them is returned.
+
     Parameters
     ----------
     A : ndarray, shape (..., n, n)
-        First SPD/HPD matrices.
+        First SPSD/HPSD matrices.
     B : ndarray, shape (..., n, n)
-        Second SPD/HPD matrices.
+        Second SPSD/HPSD matrices.
     alpha : float | ndarray, shape (...,), default=0.5
         Position on the geodesic. If ndarray, one value per matrix pair.
 
@@ -399,7 +414,7 @@ def geodesic_wasserstein(A, B, alpha=0.5):
     Returns
     -------
     C : ndarray, shape (..., n, n)
-        SPD/HPD matrices on the Wasserstein geodesic.
+        SPSD/HPSD matrices on the Wasserstein geodesic.
 
     Notes
     -----
@@ -407,6 +422,8 @@ def geodesic_wasserstein(A, B, alpha=0.5):
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
         Add support for array-valued alpha.
+    .. versionchanged:: 0.13
+        Add support for PSD matrices.
 
     See Also
     --------
@@ -418,13 +435,23 @@ def geodesic_wasserstein(A, B, alpha=0.5):
         <https://link.springer.com/article/10.1007/s41884-018-0014-4>`_
         L. Malagò, L. Montrucchio, G. Pistone.
         Information Geometry, 2018, 1, pp. 137–179.
-    """
+    .. [2] `On the Bures–Wasserstein distance between positive definite
+        matrices
+        <https://www.sciencedirect.com/science/article/pii/S0723086918300021>`_
+        R. Bhatia, T. Jain, Y. Lim. Expositiones mathematicae, 2019, 37,
+        pp. 165-191.
+    .. [3] `Quotient geometry with simple geodesics for the manifold of
+        fixed-rank positive-semidefinite matrices
+        <https://doi.org/10.1137/18M1231389>`_
+        E. Massart, P.-A. Absil. SIAM Journal on Matrix Analysis and
+        Applications, 2020, 41 (1), pp. 171-198.
+    """  # noqa
     alpha = _check_alpha(alpha, A)
-    A12 = sqrtm(A)
-    A12inv = invsqrtm(A)
-    AB12 = A12 @ sqrtm(A12 @ B @ A12) @ A12inv
-    return (1-alpha)**2 * A + alpha**2 * B + \
-        alpha*(1-alpha) * (AB12 + ctranspose(AB12))
+    xp = get_namespace(A, B)
+    A12, B12 = sqrtm(A, min=0), sqrtm(B, min=0)
+    U, _, Vh = xp.linalg.svd(B12 @ A12)
+    G = (1 - alpha) * A12 + alpha * (B12 @ U @ Vh)
+    return G @ ctranspose(G)
 
 
 ###############################################################################
