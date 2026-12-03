@@ -522,7 +522,6 @@ def log_map_wasserstein(X, Cref, **kwargs):
     ----------
     X : ndarray, shape (..., n, n)
         Matrices in SPSD/HPSD cone.
-
     Cref : ndarray, shape (n, n)
         Reference SPD/HPD matrix.
 
