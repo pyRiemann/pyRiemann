@@ -265,19 +265,6 @@ def test_geodesic_wasserstein_property_rank_deficient(kind, rankA, rankB,
     assert distance_wasserstein(C, B) == approx((1 - alpha) * d)
 
 
-def test_geodesic_wasserstein_mixed_precision(get_mats, rndstate):
-    """Float32 matrices with a float64 alpha array"""
-    n_matrices, n_channels = 3, 4
-    A = get_mats(n_matrices, n_channels, "spd")
-    B = get_mats(n_matrices, n_channels, "spd")
-    xp = get_namespace(A)
-    alpha = xp.asarray(rndstate.uniform(0, 1, size=n_matrices),
-                       device=device(A))
-    A32, B32 = xp.astype(A, xp.float32), xp.astype(B, xp.float32)
-    C = geodesic_wasserstein(A32, B32, alpha)
-    assert C == approx(geodesic_wasserstein(A, B, alpha), abs=1e-5)
-
-
 def test_geodesic_alpha_error_type(get_mats):
     n_matrices, n_channels = 3, 2
     A = get_mats(n_matrices, n_channels, "spd")
@@ -344,3 +331,18 @@ def test_geodesic_alpha_array(geo, get_mats, rndstate):
         axis=0,
     )
     assert geo(A, B, alpha) == approx(G)
+
+
+@pytest.mark.parametrize("metric", metrics)
+def test_geodesic_alpha_array_mixed_precision(metric, get_mats, rndstate):
+    """Float32 matrices with a float64 alpha array"""
+    n_matrices, n_channels = 3, 4
+    A = get_mats(n_matrices, n_channels, "spd")
+    B = get_mats(n_matrices, n_channels, "spd")
+    xp = get_namespace(A)
+    alpha = xp.asarray(rndstate.uniform(0, 1, size=n_matrices),
+                       device=device(A))
+    A32, B32 = xp.astype(A, xp.float32), xp.astype(B, xp.float32)
+    C = geodesic(A32, B32, alpha, metric=metric)
+    assert C.dtype == A32.dtype
+    assert C == approx(geodesic(A, B, alpha, metric=metric), abs=1e-5)

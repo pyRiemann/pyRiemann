@@ -26,6 +26,8 @@ def _check_alpha(alpha, X, axis=(-2, -1)):
                 f"alpha must have shape {expected_shape}, got {alpha.shape}."
             )
         alpha = xpa.expand_dims(alpha, axis=axis)
+        # same precision as X, as for a float alpha
+        alpha = xpa.astype(alpha, xpx.real(X).dtype)
     else:
         raise ValueError(
             f"alpha must be a float or an array, got {type(alpha)}."
@@ -354,6 +356,7 @@ def geodesic_thompson(A, B, alpha=0.5):
         SIAM Journal on Matrix Analysis and Applications, 2024
     """
     xp = check_matrix_pair(A, B, require_square=True)
+    alpha = _check_alpha(alpha, A, axis=())
     E = _eigvalsh(B, A)
     Emin, Emax = xp.min(E, axis=-1), xp.max(E, axis=-1)
     Emin_a, Emax_a = Emin ** alpha, Emax ** alpha
