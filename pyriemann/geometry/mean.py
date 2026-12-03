@@ -1085,6 +1085,8 @@ def mean_wasserstein(
         alignments. It can require more iterations than the full-rank mean.
         For r < n, the problem may have several stationary points: the
         result depends on ``init``.
+        Unlike the full-rank mean, it can be computed when matrices share a
+        common kernel, as covariance matrices of EEG with average reference.
 
     Returns
     -------
