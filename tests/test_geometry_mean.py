@@ -156,12 +156,25 @@ def test_mean_weight_error(mean, get_mats, get_weights):
         nanmean_riemann
     ]
 )
-def test_mean_convergence_not_reached(mean, get_mats):
+def test_mean_convergence_not_reached_warning(mean, get_mats):
     n_matrices, n_channels = 3, 2
     X = get_mats(n_matrices, n_channels, "spd")
     with pytest.warns(UserWarning):
         M = mean(X, maxiter=0)
     assert is_sym_pos_def(M)
+
+
+@pytest.mark.parametrize(
+    "mean", [
+        mean_alm,
+        mean_bmp,
+        mean_cheap,
+    ]
+)
+def test_mean_convergence_path(mean, get_mats):
+    n_matrices, n_channels = 3, 2
+    X = get_mats(n_matrices, n_channels, "spd")
+    assert mean(X, tol=0) == approx(mean(X))
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
