@@ -176,7 +176,10 @@ def test_whitening_partial_fit_incremental(dim_red, get_mats):
     if dim_red is None or "n_components" in dim_red:
         # otherwise, n_components_ is fixed at first fit and can differ
         assert whit.n_components_ == whit_fit.n_components_
-        assert_array_almost_equal(whit.filters_, whit_fit.filters_)
+        # with dim_red, filters are eigenvectors, defined up to their signs
+        assert_array_almost_equal(
+            np.abs(whit.filters_), np.abs(whit_fit.filters_)
+        )
     W = whit.filters_
     assert_array_almost_equal(
         W.T @ np.mean(X, axis=0) @ W, np.eye(whit.n_components_)
