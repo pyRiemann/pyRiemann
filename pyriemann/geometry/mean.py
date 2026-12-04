@@ -302,9 +302,8 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, **kwargs):
     for _ in range(maxiter):
         M_iter = xp.zeros_like(M)
         for h in range(n_matrices):
-            M_ = xp.concatenate((M[:h], M[h+1:]), axis=0)
             M_iter[h] = M[h] @ expm(
-                xp.sum(logm(xp.linalg.solve(M[h], M_)), axis=0) / n_matrices
+                xp.sum(logm(xp.linalg.solve(M[h], M)), axis=0) / n_matrices
             )
 
         norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
