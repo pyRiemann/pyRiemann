@@ -80,6 +80,7 @@ def test_mean_init(kind, mean, get_mats):
 
 means_weighted = [
     mean_bmp,
+    mean_cheap,
     mean_chol,
     mean_euclid,
     mean_harmonic,
@@ -144,6 +145,7 @@ def test_mean_weight_error(mean, get_mats, get_weights):
 @pytest.mark.parametrize("mean", [
     mean_ale,
     mean_bmp,
+    mean_cheap,
     mean_logchol,
     mean_logeuclid,
     mean_riemann,
@@ -308,6 +310,7 @@ def test_mean_broadcasting(mean, get_mats):
     [
         mean_ale,
         mean_bmp,
+        mean_cheap,
         mean_chol,
         mean_euclid,
         mean_harmonic,
@@ -446,6 +449,7 @@ def test_mean_geometric_2mats(kind, mean, get_mats):
 @pytest.mark.parametrize("mean", [
     mean_alm,
     mean_bmp,
+    mean_cheap,
     mean_riemann,
 ])
 @pytest.mark.parametrize("weights", [[3, 1], [1, 3], [1, 9]])

@@ -254,10 +254,10 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_cheap(X, *, tol=1e-7, maxiter=50, **kwargs):
+def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     """Cheap mean of SPD/HPD matrices.
 
-    Cheap mean is computed as described in [1]_.
+    Cheap mean is computed as described in [1]_ [2]_.
 
     Parameters
     ----------
@@ -267,6 +267,10 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, **kwargs):
         Tolerance to stop the gradient descent.
     maxiter : int, default=50
         Maximum number of iterations.
+    sample_weight : None | ndarray, shape (n_matrices,), default=None
+        Weights for each matrix. If None, it uses equal weights.
+
+        .. versionadded:: 0.13
 
     Returns
     -------
@@ -278,6 +282,7 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, **kwargs):
     .. versionadded:: 0.12
     .. versionchanged:: 0.13
         Correct non-convergence path.
+        Add parameter ``sample_weight``.
 
     See Also
     --------
@@ -288,23 +293,30 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, **kwargs):
     .. [1] `A note on computing matrix geometric means
         <https://poisson.phc.dm.unipi.it/~maxreen/bruno/pdf/D.%20Bini%20and%20B.%20Iannazzo%20-%20A%20note%20on%20computing%20Matrix%20Geometric%20Means.pdf>`_
         D. Bini and B. Iannazzo. Advances in Computational Mathematics. 2011
+    .. [2] `Convergence properties of sequences related to the Ando–Li–Mathias
+        construction and to the weighted Cheap mean
+        <https://link.springer.com/article/10.1007/s43036-024-00411-z>`_
+        D. Bini, B. Iannazzo and J. Meng. Advances in Operator Theory. 2025
     """  # noqa
     xp = get_namespace(X)
     n_matrices, _, _ = X.shape
+    sample_weight = check_weights(sample_weight, n_matrices, like=X)
 
     if n_matrices == 1:
         return X[0]
 
     if n_matrices == 2:
-        return geodesic_riemann(X[0], X[1], alpha=0.5)
+        return _mean_riemann_2mats(X, sample_weight)
 
     M = X
     for _ in range(maxiter):
         M_iter = xp.zeros_like(M)
-        for h in range(n_matrices):
-            M_iter[h] = M[h] @ expm(
-                xp.sum(logm(xp.linalg.solve(M[h], M)), axis=0) / n_matrices
-            )
+        M12, Mm12 = sqrtm(M), invsqrtm(M)
+        for i in range(n_matrices):
+            M_iter[i] = M12[i] @ mean_logeuclid(
+                Mm12[i] @ M @ Mm12[i],
+                sample_weight=sample_weight,
+            ) @ M12[i]
 
         norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
         norm_c = xp.linalg.matrix_norm(M[0], ord=2)
