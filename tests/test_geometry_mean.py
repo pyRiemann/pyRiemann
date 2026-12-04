@@ -140,6 +140,30 @@ def test_mean_weight_error(mean, get_mats, get_weights):
         mean(X, sample_weight=weights)
 
 
+@pytest.mark.numpy_only
+@pytest.mark.parametrize("mean", [
+    mean_ale,
+    mean_bmp,
+    mean_logchol,
+    mean_logeuclid,
+    mean_riemann,
+    nanmean_riemann,
+])
+def test_mean_weight_diag(mean, rndstate, backend, get_weights):
+    """For geometric means, weighted mean of diagonal matrices is
+    the scalar weighted geometric mean of their diagonal elements
+    """
+    n_matrices, n_channels = 5, 3
+    X = np.zeros((n_matrices, n_channels, n_channels))
+    diags = rndstate.uniform(0.1, 10, size=(n_matrices, n_channels))
+    X[:, np.arange(n_channels), np.arange(n_channels)] = diags
+    weights = get_weights(n_matrices)
+
+    M = mean(X, sample_weight=weights)
+    M_ref = np.diag(gmean_sp(diags, axis=0, weights=weights[:, np.newaxis]))
+    assert M == approx(M_ref)
+
+
 ###############################################################################
 
 
