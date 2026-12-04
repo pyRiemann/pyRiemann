@@ -234,12 +234,17 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     M = X
     for _ in range(maxiter):
         M_iter = xp.zeros_like(M)
-        for h in range(n_matrices):
-            s = np.mod(np.arange(h, h + n_matrices - 1) + 1, n_matrices)
-            M_iter[h] = geodesic_riemann(
-                M[h],
-                mean_bmp(M[s], sample_weight=sample_weight[s]),
-                alpha=xp.sum(sample_weight[s]),
+        for i in range(n_matrices):
+            not_i = np.mod(np.arange(i, i + n_matrices - 1) + 1, n_matrices)
+            M_iter[i] = geodesic_riemann(
+                M[i],
+                mean_bmp(
+                    M[not_i],
+                    sample_weight=sample_weight[not_i],
+                    tol=tol,
+                    maxiter=maxiter,
+                ),
+                alpha=xp.sum(sample_weight[not_i]),
             )
 
         norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
