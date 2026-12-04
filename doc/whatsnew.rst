@@ -165,6 +165,13 @@ v0.13.dev
   :func:`pyriemann.geometry.base.sqrtm`.
   :pr:`521` by :user:`sylvchev`
 
+- Correct :class:`pyriemann.preprocessing.Whitening` with ``dim_red={"expl_var": val}``,
+  which could select one component too many, ``partial_fit()`` on an unfitted
+  instance, which ignored ``dim_red`` and computed filters different from ``fit()``,
+  and ``partial_fit()`` after ``fit()`` with ``dim_red=None``, which switched to
+  filters different from those of ``fit()``.
+  :pr:`509` by :user:`qbarthelemy`
+  
 - Correct :func:`pyriemann.geometry.geodesic.geodesic_wasserstein` for
   rank-deficient SPSD/HPSD matrices.
   :pr:`524` by :user:`sylvchev`
