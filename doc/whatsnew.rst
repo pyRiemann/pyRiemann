@@ -171,6 +171,15 @@ v0.13.dev
   and ``partial_fit()`` after ``fit()`` with ``dim_red=None``, which switched to
   filters different from those of ``fit()``.
   :pr:`509` by :user:`qbarthelemy`
+  
+- Correct :func:`pyriemann.geometry.geodesic.geodesic_wasserstein` for
+  rank-deficient SPSD/HPSD matrices.
+  :pr:`524` by :user:`sylvchev`
+
+- Correct non-convergence path for :func:`pyriemann.geometry.mean.mean_alm`,
+  :func:`pyriemann.geometry.mean.mean_bmp` and 
+  :func:`pyriemann.geometry.mean.mean_cheap`.
+  :pr:`525` by :user:`qbarthelemy`
 
 v0.12 (July 2026)
 -----------------
