@@ -153,8 +153,8 @@ def test_mean_weight_error(mean, get_mats, get_weights):
         mean_riemann,
         mean_thompson,
         mean_wasserstein,
-        pytest.param(
-            partial(mean_wasserstein, rank=1), id="mean_wasserstein_rank"
+        pytest.param(  # full rank, for a SPD output
+            partial(mean_wasserstein, rank=2), id="mean_wasserstein_rank"
         ),
         nanmean_riemann
     ]
