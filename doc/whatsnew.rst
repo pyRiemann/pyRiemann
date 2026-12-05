@@ -165,6 +165,15 @@ v0.13.dev
   :func:`pyriemann.geometry.base.sqrtm`.
   :pr:`521` by :user:`sylvchev`
 
+- Correct :func:`pyriemann.geometry.geodesic.geodesic_wasserstein` for
+  rank-deficient SPSD/HPSD matrices.
+  :pr:`524` by :user:`sylvchev`
+
+- Correct non-convergence path for :func:`pyriemann.geometry.mean.mean_alm`,
+  :func:`pyriemann.geometry.mean.mean_bmp` and 
+  :func:`pyriemann.geometry.mean.mean_cheap`.
+  :pr:`525` by :user:`qbarthelemy`
+
 - Add parameter ``rank`` to :func:`pyriemann.geometry.mean.mean_wasserstein`,
   computing a fixed-rank Wasserstein mean of SPSD/HPSD matrices.
   :pr:`526` by :user:`sylvchev`

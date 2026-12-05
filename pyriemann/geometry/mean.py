@@ -139,6 +139,8 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
         Add support for HPD matrices.
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Correct non-convergence path.
 
     See Also
     --------
@@ -162,22 +164,21 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
         return _mean_riemann_2mats(X, sample_weight)
 
     M = X
-    M_iter = xp.zeros_like(M)
     for _ in range(maxiter):
+        M_iter = xp.zeros_like(M)
         for h in range(n_matrices):
             s = np.mod(np.arange(h, h + n_matrices - 1) + 1, n_matrices)
             M_iter[h] = mean_alm(M[s], sample_weight=sample_weight[s])
 
         norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
         norm_c = xp.linalg.matrix_norm(M[0], ord=2)
+        M = M_iter
         if norm_iter / norm_c < tol:
             break
-        M = M_iter
-        M_iter = xp.zeros_like(M)
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
 
-    return xp.mean(M_iter, axis=0)
+    return xp.mean(M, axis=0)
 
 
 @_vectorize_nd(n_axes=3)
@@ -205,6 +206,8 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     Notes
     -----
     .. versionadded:: 0.12
+    .. versionchanged:: 0.13
+        Correct non-convergence path.
 
     See Also
     --------
@@ -228,8 +231,8 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
         return _mean_riemann_2mats(X, sample_weight)
 
     M = X
-    M_iter = xp.zeros_like(M)
     for _ in range(maxiter):
+        M_iter = xp.zeros_like(M)
         for h in range(n_matrices):
             s = np.mod(np.arange(h, h + n_matrices - 1) + 1, n_matrices)
             M_iter[h] = geodesic_riemann(
@@ -240,14 +243,13 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
 
         norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
         norm_c = xp.linalg.matrix_norm(M[0], ord=2)
+        M = M_iter
         if norm_iter / norm_c < tol:
             break
-        M = M_iter
-        M_iter = xp.zeros_like(M)
     else:
-        warnings.warn("Convergence not reached")
+        warnings.warn("Convergence not reached", stacklevel=2)
 
-    return xp.mean(M_iter, axis=0)
+    return xp.mean(M, axis=0)
 
 
 @_vectorize_nd(n_axes=3)
@@ -273,6 +275,8 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, **kwargs):
     Notes
     -----
     .. versionadded:: 0.12
+    .. versionchanged:: 0.13
+        Correct non-convergence path.
 
     See Also
     --------
@@ -294,8 +298,8 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, **kwargs):
         return geodesic_riemann(X[0], X[1], alpha=0.5)
 
     M = X
-    M_iter = xp.zeros_like(M)
     for _ in range(maxiter):
+        M_iter = xp.zeros_like(M)
         for h in range(n_matrices):
             M_ = xp.concatenate((M[:h], M[h+1:]), axis=0)
             M_iter[h] = M[h] @ expm(
@@ -304,14 +308,13 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, **kwargs):
 
         norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
         norm_c = xp.linalg.matrix_norm(M[0], ord=2)
+        M = M_iter
         if norm_iter / norm_c < tol:
             break
-        M = M_iter
-        M_iter = xp.zeros_like(M)
     else:
-        warnings.warn("Convergence not reached")
+        warnings.warn("Convergence not reached", stacklevel=2)
 
-    return xp.mean(M_iter, axis=0)
+    return xp.mean(M, axis=0)
 
 
 def mean_chol(X, sample_weight=None, **kwargs):
