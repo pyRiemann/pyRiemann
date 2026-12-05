@@ -174,6 +174,11 @@ v0.13.dev
   :func:`pyriemann.geometry.mean.mean_cheap`.
   :pr:`525` by :user:`qbarthelemy`
 
+- Correct :func:`pyriemann.geometry.covariance.cross_spectrum` when ``fmin``
+  or ``fmax`` crops the spectrum, where the first and last bins of the band
+  were not doubled like the other bins of the half-spectrum.
+  :pr:`527` by :user:`KainanP`
+
 v0.12 (July 2026)
 -----------------
 
