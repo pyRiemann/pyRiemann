@@ -23,3 +23,5 @@ pyRiemann's core utility functions support both NumPy and PyTorch backends
 transparently through the `Python Array API <https://data-apis.org/array-api/>`_,
 enabling optional GPU acceleration and autograd when PyTorch tensors are
 passed in directly.
+`SPD Learn <https://spdlearn.org/>`_ builds Riemannian neural networks
+(SPDNet, TSMNet, Tensor-CSPNet, ...) in PyTorch on top of this backend.
