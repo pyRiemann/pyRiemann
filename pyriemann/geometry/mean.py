@@ -104,7 +104,7 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
+def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
     r"""Ando-Li-Mathias (ALM) mean of SPD/HPD matrices.
 
     Ando-Li-Mathias (ALM) mean is computed recursively, generalizing from [1]_:
@@ -127,6 +127,9 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
 
+        .. deprecated:: 0.13
+            This parameter is deprecated and will be removed in version 0.15.0.
+
     Returns
     -------
     M : ndarray, shape (..., n, n)
@@ -141,6 +144,7 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
         Correct non-convergence path.
+        Deprecate parameter ``sample_weight``.
 
     See Also
     --------
@@ -153,22 +157,27 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
         T. Ando, C.-K. Li, and R. Mathias. Linear Algebra and its Applications.
         Volume 385, July 2004, Pages 305-334.
     """
+    if kwargs.get("sample_weight") is not None:
+        warnings.warn(
+            "Parameter sample_weight is not supported by mean_alm and is "
+            "ignored.",
+            stacklevel=2,
+        )
     xp = get_namespace(X)
     n_matrices, _, _ = X.shape
-    sample_weight = check_weights(sample_weight, n_matrices, like=X)
 
     if n_matrices == 1:
         return X[0]
 
     if n_matrices == 2:
-        return _mean_riemann_2mats(X, sample_weight)
+        return geodesic_riemann(X[0], X[1], alpha=0.5)
 
     M = X
     for _ in range(maxiter):
         M_iter = xp.zeros_like(M)
-        for h in range(n_matrices):
-            s = np.mod(np.arange(h, h + n_matrices - 1) + 1, n_matrices)
-            M_iter[h] = mean_alm(M[s], sample_weight=sample_weight[s])
+        for i in range(n_matrices):
+            not_i = np.mod(np.arange(i, i + n_matrices - 1) + 1, n_matrices)
+            M_iter[i] = mean_alm(M[not_i], tol=tol, maxiter=maxiter)
 
         norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
         norm_c = xp.linalg.matrix_norm(M[0], ord=2)

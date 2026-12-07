@@ -166,6 +166,13 @@ def test_mean_weight_diag(mean, rndstate, backend, get_weights):
     assert M == approx(M_ref)
 
 
+def test_mean_weight_alm_warning(get_mats, get_weights):
+    n_matrices = 3
+    X = get_mats(n_matrices, 2, "spd")
+    with pytest.warns(UserWarning, match="sample_weight"):
+        mean_alm(X, sample_weight=get_weights(n_matrices))
+
+
 ###############################################################################
 
 
@@ -309,6 +316,7 @@ def test_mean_broadcasting(mean, get_mats):
     "mean",
     [
         mean_ale,
+        mean_alm,
         mean_bmp,
         mean_cheap,
         mean_chol,
@@ -447,7 +455,6 @@ def test_mean_geometric_2mats(kind, mean, get_mats):
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 @pytest.mark.parametrize("mean", [
-    mean_alm,
     mean_bmp,
     mean_cheap,
     mean_riemann,
