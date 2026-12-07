@@ -174,6 +174,11 @@ v0.13.dev
   :func:`pyriemann.geometry.mean.mean_cheap`.
   :pr:`525` by :user:`qbarthelemy`
 
+- Deprecate parameter ``sample_weight`` in :func:`pyriemann.geometry.mean.mean_alm`,
+  correct weighted version of :func:`pyriemann.geometry.mean.mean_bmp`, and
+  add parameter ``sample_weight`` in :func:`pyriemann.geometry.mean.mean_cheap`.
+  :pr:`xxx` by :user:`qbarthelemy`
+
 v0.12 (July 2026)
 -----------------
 
