@@ -107,7 +107,8 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
 def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
     r"""Ando-Li-Mathias (ALM) mean of SPD/HPD matrices.
 
-    Ando-Li-Mathias (ALM) mean is computed recursively, generalizing from [1]_:
+    Ando-Li-Mathias (ALM) mean is a geometric mean computed recursively,
+    generalizing from [1]_:
 
     .. math::
         \mathbf{M} = X_1^{\frac{1}{2}} (X_1^{-\frac{1}{2}}X_2^{\frac{1}{2}}
@@ -174,14 +175,14 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
 
     M = X
     for _ in range(maxiter):
-        M_iter = xp.zeros_like(M)
+        Mnew = xp.zeros_like(M)
         for i in range(n_matrices):
             not_i = np.mod(np.arange(i, i + n_matrices - 1) + 1, n_matrices)
-            M_iter[i] = mean_alm(M[not_i], tol=tol, maxiter=maxiter)
+            Mnew[i] = mean_alm(M[not_i], tol=tol, maxiter=maxiter)
 
-        norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
+        norm_iter = xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
         norm_c = xp.linalg.matrix_norm(M[0], ord=2)
-        M = M_iter
+        M = Mnew
         if norm_iter / norm_c < tol:
             break
     else:
@@ -194,7 +195,7 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
 def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     """Bini-Meini-Poloni (BMP) mean of SPD/HPD matrices.
 
-    Bini-Meini-Poloni (BMP) mean is computed recursively [1]_.
+    Bini-Meini-Poloni (BMP) mean is a geometric mean computed recursively [1]_.
 
     Parameters
     ----------
@@ -242,10 +243,10 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
 
     M = X
     for _ in range(maxiter):
-        M_iter = xp.zeros_like(M)
+        Mnew = xp.zeros_like(M)
         for i in range(n_matrices):
             not_i = np.mod(np.arange(i, i + n_matrices - 1) + 1, n_matrices)
-            M_iter[i] = geodesic_riemann(
+            Mnew[i] = geodesic_riemann(
                 M[i],
                 mean_bmp(
                     M[not_i],
@@ -256,9 +257,9 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
                 alpha=xp.sum(sample_weight[not_i]),
             )
 
-        norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
+        norm_iter = xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
         norm_c = xp.linalg.matrix_norm(M[0], ord=2)
-        M = M_iter
+        M = Mnew
         if norm_iter / norm_c < tol:
             break
     else:
@@ -1038,12 +1039,12 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
 
     weight_cum = xp.max(sample_weight)
     for _ in range(maxiter):
-        M_prev = M
+        Mold = M
         for j in range(n_matrices):
             weight_cum += sample_weight[j]
             M = geodesic_thompson(M, X[j], sample_weight[j] / weight_cum)
 
-        crit = xp.linalg.matrix_norm(M - M_prev, ord="fro")
+        crit = xp.linalg.matrix_norm(M - Mold, ord="fro")
         if crit <= tol:
             break
     else:
