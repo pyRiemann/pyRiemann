@@ -79,16 +79,18 @@ def test_mean_init(kind, mean, get_mats):
 ###############################################################################
 
 means_weighted = [
+    #mean_ale,  # TODO
     mean_bmp,
     mean_cheap,
     mean_chol,
     mean_euclid,
     mean_harmonic,
     mean_kullback_sym,
-    mean_logdet,
     mean_logchol,
+    mean_logdet,
     mean_logeuclid,
     pytest.param(partial(mean_power, p=0.42), id="mean_power"),
+    pytest.param(partial(mean_poweuclid, p=0.7), id="mean_poweuclid"),
     mean_riemann,
     mean_thompson,
     mean_wasserstein,
@@ -151,7 +153,7 @@ def test_mean_weight_error(mean, get_mats, get_weights):
     mean_riemann,
     nanmean_riemann,
 ])
-def test_mean_weight_diag(mean, rndstate, backend, get_weights):
+def test_mean_weight_diag(mean, rndstate, get_weights):
     """For geometric means, weighted mean of diagonal matrices is
     the scalar weighted geometric mean of their diagonal elements
     """
@@ -166,11 +168,32 @@ def test_mean_weight_diag(mean, rndstate, backend, get_weights):
     assert M == approx(M_ref)
 
 
-def test_mean_weight_alm_warning(get_mats, get_weights):
-    n_matrices = 3
-    X = get_mats(n_matrices, 2, "spd")
-    with pytest.warns(UserWarning, match="sample_weight"):
-        mean_alm(X, sample_weight=get_weights(n_matrices))
+@pytest.mark.numpy_only
+@pytest.mark.parametrize("mean", [
+    mean_cheap,
+    mean_chol,
+    mean_euclid,
+    mean_harmonic,
+    mean_kullback_sym,
+    mean_logchol,
+    mean_logdet,
+    mean_logeuclid,
+    pytest.param(partial(mean_power, p=0.42), id="mean_power"),
+    pytest.param(partial(mean_poweuclid, p=0.7), id="mean_poweuclid"),
+    mean_riemann,
+    # mean_thompson, TODO
+    mean_wasserstein,
+])
+@pytest.mark.parametrize("weights", [[7, 1, 1, 1], [3, 2, 1, 1]])
+def test_mean_weight_equivalence_duplicate(mean, weights, get_mats):
+    """A weighted mean must equal the mean of duplicated matrices."""
+    n_matrices, n_channels = 4, 3
+    X = get_mats(n_matrices, n_channels, "spd")
+    weights = np.array(weights)
+
+    M_weighted = mean(X, sample_weight=weights)
+    M_repeated = mean(np.repeat(X, weights, axis=0))
+    assert M_weighted == approx(M_repeated, rel=1e-5, abs=1e-8)
 
 
 ###############################################################################
@@ -485,6 +508,13 @@ def test_mean_geometric_3mats(kind, mean, get_mats):
 
 
 ###############################################################################
+
+
+def test_mean_alm_weight_warning(get_mats, get_weights):
+    n_matrices = 3
+    X = get_mats(n_matrices, 2, "spd")
+    with pytest.warns(UserWarning, match="sample_weight"):
+        mean_alm(X, sample_weight=get_weights(n_matrices))
 
 
 @pytest.mark.parametrize("n_dim1, n_dim2", [(4, 5), (5, 4)])
