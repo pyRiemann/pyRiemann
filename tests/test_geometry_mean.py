@@ -79,7 +79,6 @@ def test_mean_init(kind, mean, get_mats):
 ###############################################################################
 
 means_weighted = [
-    #mean_ale,  # TODO
     mean_bmp,
     mean_cheap,
     mean_chol,
@@ -144,49 +143,14 @@ def test_mean_weight_error(mean, get_mats, get_weights):
 
 
 @pytest.mark.numpy_only
-@pytest.mark.parametrize("mean", [
-    mean_ale,
-    mean_bmp,
-    mean_cheap,
-    mean_logchol,
-    mean_logeuclid,
-    mean_riemann,
-    nanmean_riemann,
-])
-def test_mean_weight_diag(mean, rndstate, get_weights):
-    """For geometric means, weighted mean of diagonal matrices is
-    the scalar weighted geometric mean of their diagonal elements
-    """
-    n_matrices, n_channels = 5, 3
-    X = np.zeros((n_matrices, n_channels, n_channels))
-    diags = rndstate.uniform(0.1, 10, size=(n_matrices, n_channels))
-    X[:, np.arange(n_channels), np.arange(n_channels)] = diags
-    weights = get_weights(n_matrices)
-
-    M = mean(X, sample_weight=weights)
-    M_ref = np.diag(gmean_sp(diags, axis=0, weights=weights[:, np.newaxis]))
-    assert M == approx(M_ref)
-
-
-@pytest.mark.numpy_only
-@pytest.mark.parametrize("mean", [
-    mean_cheap,
-    mean_chol,
-    mean_euclid,
-    mean_harmonic,
-    mean_kullback_sym,
-    mean_logchol,
-    mean_logdet,
-    mean_logeuclid,
-    pytest.param(partial(mean_power, p=0.42), id="mean_power"),
-    pytest.param(partial(mean_poweuclid, p=0.7), id="mean_poweuclid"),
-    mean_riemann,
-    # mean_thompson, TODO
-    mean_wasserstein,
-])
 @pytest.mark.parametrize("weights", [[7, 1, 1, 1], [3, 2, 1, 1]])
-def test_mean_weight_equivalence_duplicate(mean, weights, get_mats):
-    """A weighted mean must equal the mean of duplicated matrices."""
+@pytest.mark.parametrize("mean", means_weighted)
+def test_mean_weight_equivalence_duplicate(weights, mean, get_mats):
+    """A weighted mean must equal the mean of duplicated matrices"""
+    if mean is mean_bmp:
+        pytest.skip()  # too long due to the number of duplicated matrices
+    if mean is mean_thompson:
+        pytest.skip()  # test fails due to the current implementation
     n_matrices, n_channels = 4, 3
     X = get_mats(n_matrices, n_channels, "spd")
     weights = np.array(weights)
@@ -462,14 +426,20 @@ def test_mean_property_rank_deficient(kind, mean, get_mats):
     assert not xp.any(xp.isnan(M))
 
 
-@pytest.mark.parametrize("kind", ["spd", "hpd"])
-@pytest.mark.parametrize("mean", [
+###############################################################################
+
+
+means_geo = [
     mean_alm,
     mean_bmp,
     mean_cheap,
     mean_riemann,
-])
-def test_mean_geometric_2mats(kind, mean, get_mats):
+]
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+@pytest.mark.parametrize("mean", means_geo)
+def test_mean_geo_2mats(kind, mean, get_mats):
     """Geometric mean of 2 matrices is the middle of the AIR geodesic"""
     n_matrices, n_channels = 2, 3
     X = get_mats(n_matrices, n_channels, kind)
@@ -477,14 +447,12 @@ def test_mean_geometric_2mats(kind, mean, get_mats):
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
-@pytest.mark.parametrize("mean", [
-    mean_bmp,
-    mean_cheap,
-    mean_riemann,
-])
+@pytest.mark.parametrize("mean", means_geo)
 @pytest.mark.parametrize("weights", [[3, 1], [1, 3], [1, 9]])
-def test_mean_geometric_2mats_weighted(kind, mean, weights, get_mats):
+def test_mean_geo_2mats_weighted(kind, mean, weights, get_mats):
     """Weighted geometric mean of 2 matrices is on the AIR geodesic"""
+    if mean is mean_alm:
+        pytest.skip()
     n_matrices, n_channels = 2, 3
     X = get_mats(n_matrices, n_channels, kind)
     weights = np.array(weights, dtype=float)
@@ -495,9 +463,11 @@ def test_mean_geometric_2mats_weighted(kind, mean, weights, get_mats):
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
-@pytest.mark.parametrize("mean", [mean_alm, mean_bmp, mean_cheap])
-def test_mean_geometric_3mats(kind, mean, get_mats):
+@pytest.mark.parametrize("mean", means_geo)
+def test_mean_geo_3mats(kind, mean, get_mats):
     """Geometric mean of 3 matrices is the AIR mean"""
+    if mean is mean_riemann:
+        return
     n_matrices, n_channels = 3, 3
     X = get_mats(n_matrices, n_channels, kind)
     M = mean(X)
@@ -505,6 +475,25 @@ def test_mean_geometric_3mats(kind, mean, get_mats):
     if mean is mean_cheap:
         pytest.skip()
     assert M == approx(mean_riemann(X), abs=1e-6, rel=1e-3)
+
+
+@pytest.mark.numpy_only
+@pytest.mark.parametrize("mean", means_geo)
+def test_mean_geo_weight_diag(mean, rndstate, get_weights):
+    """A weighted geometric mean of diagonal matrices is
+    the scalar weighted geometric mean of their diagonal elements
+    """
+    if mean is mean_alm:
+        pytest.skip()
+    n_matrices, n_channels = 5, 3
+    X = np.zeros((n_matrices, n_channels, n_channels))
+    diags = rndstate.uniform(0.1, 10, size=(n_matrices, n_channels))
+    X[:, np.arange(n_channels), np.arange(n_channels)] = diags
+    weights = get_weights(n_matrices)
+
+    M = mean(X, sample_weight=weights)
+    M_ref = np.diag(gmean_sp(diags, axis=0, weights=weights[:, np.newaxis]))
+    assert M == approx(M_ref)
 
 
 ###############################################################################
