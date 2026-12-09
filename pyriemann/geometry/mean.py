@@ -61,6 +61,8 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
         Add parameter ``init``.
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Use ``sample_weight`` in AJD initialization.
 
     See Also
     --------
@@ -77,7 +79,7 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
     n_matrices, n, _ = X.shape
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     if init is None:
-        B = ajd_pham(X)[0]
+        B = ajd_pham(X, sample_weight=sample_weight)[0]
     else:
         B = check_init(init, n, like=X)
 

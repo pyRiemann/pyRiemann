@@ -79,6 +79,7 @@ def test_mean_init(kind, mean, get_mats):
 ###############################################################################
 
 means_weighted = [
+    mean_ale,
     mean_bmp,
     mean_cheap,
     mean_chol,
@@ -125,6 +126,8 @@ def test_mean_weight_zero(kind, mean, get_mats, get_weights):
 @pytest.mark.parametrize("mean", means_weighted)
 def test_mean_weight_one(kind, mean, get_mats):
     """Setting one weight to 1 it's like the mat"""
+    if mean is mean_ale:
+        pytest.skip("AJD initialization requires strictly positive weights")
     n_matrices, n_channels = 3, 3
     X = get_mats(n_matrices, n_channels, kind)
     weights = np.zeros(n_matrices)
@@ -143,16 +146,17 @@ def test_mean_weight_error(mean, get_mats, get_weights):
 
 
 @pytest.mark.numpy_only
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
 @pytest.mark.parametrize("weights", [[7, 1, 1, 1], [3, 2, 1, 1]])
 @pytest.mark.parametrize("mean", means_weighted)
-def test_mean_weight_equivalence_duplicate(weights, mean, get_mats):
+def test_mean_weight_equivalence_duplicate(kind, weights, mean, get_mats):
     """A weighted mean must equal the mean of duplicated matrices"""
     if mean is mean_bmp:
         pytest.skip("too long due to the number of duplicated matrices")
     if mean is mean_thompson:
         pytest.skip("inductive mean converges too slowly")
     n_matrices, n_channels = 4, 3
-    X = get_mats(n_matrices, n_channels, "spd")
+    X = get_mats(n_matrices, n_channels, kind)
     weights = np.array(weights)
 
     M_weighted = mean(X, sample_weight=weights)

@@ -175,6 +175,7 @@ v0.13.dev
   :pr:`525` by :user:`qbarthelemy`
 
 - Deprecate parameter ``sample_weight`` in :func:`pyriemann.geometry.mean.mean_alm`,
+  use ``sample_weight`` in AJD initialization of :func:`pyriemann.geometry.mean.mean_ale`,
   correct weighted version of :func:`pyriemann.geometry.mean.mean_bmp`, and
   add parameter ``sample_weight`` in :func:`pyriemann.geometry.mean.mean_cheap`.
   :pr:`529` by :user:`qbarthelemy`
