@@ -125,10 +125,11 @@ def check_weights(weights, n_weights, *, check_positivity=False, like=None):
         if check_positivity and xp.any(weights <= 0):
             raise ValueError("Weights must be strictly positive.")
 
-        if xp.sum(weights) == 0:
-            weights = xp.ones(n_weights, dtype=float, device=dev)
+    weights_sum = xp.sum(weights)
+    if weights_sum == 0:
+        raise ValueError("Weights cannot sum up to zero.")
+    weights = weights / weights_sum
 
-    weights = weights / xp.sum(weights)
     return weights
 
 

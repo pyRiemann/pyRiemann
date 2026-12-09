@@ -46,6 +46,13 @@ def test_check_weights_error_positivity(get_weights):
         check_weights(weights, n_matrices, check_positivity=True, like=weights)
 
 
+def test_check_weights_error_nul_sum():
+    n_matrices = 10
+    weights = np.zeros(n_matrices)
+    with pytest.raises(ValueError):
+        check_weights(weights, n_matrices, like=weights)
+
+
 def test_check_metric_str():
     given_metric = "abc"
     expected_keys = ["mean", "distance"]
