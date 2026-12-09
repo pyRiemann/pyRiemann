@@ -148,9 +148,9 @@ def test_mean_weight_error(mean, get_mats, get_weights):
 def test_mean_weight_equivalence_duplicate(weights, mean, get_mats):
     """A weighted mean must equal the mean of duplicated matrices"""
     if mean is mean_bmp:
-        pytest.skip()  # too long due to the number of duplicated matrices
+        pytest.skip("too long due to the number of duplicated matrices")
     if mean is mean_thompson:
-        pytest.skip()  # test fails due to the current implementation
+        pytest.skip("inductive mean converges too slowly")
     n_matrices, n_channels = 4, 3
     X = get_mats(n_matrices, n_channels, "spd")
     weights = np.array(weights)
@@ -467,7 +467,7 @@ def test_mean_geo_2mats_weighted(kind, mean, weights, get_mats):
 def test_mean_geo_3mats(kind, mean, get_mats):
     """Geometric mean of 3 matrices is the AIR mean"""
     if mean is mean_riemann:
-        return
+        pytest.skip("reference mean")
     n_matrices, n_channels = 3, 3
     X = get_mats(n_matrices, n_channels, kind)
     M = mean(X)
@@ -486,9 +486,8 @@ def test_mean_geo_weight_diag(mean, rndstate, get_weights):
     if mean is mean_alm:
         pytest.skip()
     n_matrices, n_channels = 5, 3
-    X = np.zeros((n_matrices, n_channels, n_channels))
     diags = rndstate.uniform(0.1, 10, size=(n_matrices, n_channels))
-    X[:, np.arange(n_channels), np.arange(n_channels)] = diags
+    X = diags[:, :, np.newaxis] * np.eye(n_channels)
     weights = get_weights(n_matrices)
 
     M = mean(X, sample_weight=weights)

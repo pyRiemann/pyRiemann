@@ -220,7 +220,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     .. versionadded:: 0.12
     .. versionchanged:: 0.13
         Correct non-convergence path.
-        Corrects the use of weights.
+        Correct weighted mean.
 
     See Also
     --------
@@ -247,6 +247,9 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     for _ in range(maxiter):
         Mnew = xp.zeros_like(M)
         for i in range(n_matrices):
+            if sample_weight[i] == 1:  # other weights are zero
+                Mnew[i] = M[i]
+                continue
             not_i = np.mod(np.arange(i, i + n_matrices - 1) + 1, n_matrices)
             Mnew[i] = geodesic_riemann(
                 M[i],
