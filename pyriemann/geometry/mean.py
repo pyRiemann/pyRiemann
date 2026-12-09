@@ -180,10 +180,12 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
             not_i = np.mod(np.arange(i, i + n_matrices - 1) + 1, n_matrices)
             Mnew[i] = mean_alm(M[not_i], tol=tol, maxiter=maxiter)
 
-        norm_iter = xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
-        norm_c = xp.linalg.matrix_norm(M[0], ord=2)
+        crit = (
+            xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
+            / xp.linalg.matrix_norm(M[0], ord=2)
+        )
         M = Mnew
-        if norm_iter / norm_c < tol:
+        if crit < tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
@@ -257,10 +259,12 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
                 alpha=xp.sum(sample_weight[not_i]),
             )
 
-        norm_iter = xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
-        norm_c = xp.linalg.matrix_norm(M[0], ord=2)
+        crit = (
+            xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
+            / xp.linalg.matrix_norm(M[0], ord=2)
+        )
         M = Mnew
-        if norm_iter / norm_c < tol:
+        if crit < tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
@@ -325,18 +329,20 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None):
 
     M = X
     for _ in range(maxiter):
-        M_iter = xp.zeros_like(M)
+        Mnew = xp.zeros_like(M)
         M12, Mm12 = sqrtm(M), invsqrtm(M)
         for i in range(n_matrices):
-            M_iter[i] = M12[i] @ mean_logeuclid(
+            Mnew[i] = M12[i] @ mean_logeuclid(
                 Mm12[i] @ M @ Mm12[i],
                 sample_weight=sample_weight,
             ) @ M12[i]
 
-        norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
-        norm_c = xp.linalg.matrix_norm(M[0], ord=2)
-        M = M_iter
-        if norm_iter / norm_c < tol:
+        crit = (
+            xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
+            / xp.linalg.matrix_norm(M[0], ord=2)
+        )
+        M = Mnew
+        if crit < tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
