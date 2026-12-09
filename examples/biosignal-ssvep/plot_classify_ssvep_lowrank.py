@@ -62,21 +62,17 @@ print(f"Number of trials: {n_trials}, matrix size: {n_channels}, "
 # -------------------
 #
 # Eigenvalues of each matrix are normalized by its trace and sorted in
-# decreasing order. The median and the quartiles over trials of the non-zero
-# eigenvalues are displayed on a log scale.
+# decreasing order. The distribution over trials of each non-zero eigenvalue
+# is displayed as a box plot, on a log scale.
 
 eigvals = np.linalg.eigvalsh(covs_scm)[:, ::-1][:, :n_rank]
 eigvals = eigvals / eigvals.sum(axis=1, keepdims=True)
-q1, med, q3 = np.percentile(eigvals, [25, 50, 75], axis=0)
 
-ranks_idx = np.arange(1, n_rank + 1)
 plt.figure(figsize=(7, 4))
-plt.semilogy(ranks_idx, med, "o-", color="C0", label="median")
-plt.fill_between(ranks_idx, q1, q3, color="C0", alpha=0.3,
-                 label="interquartile range")
+plt.boxplot(eigvals)
+plt.yscale("log")
 plt.xlabel("Eigenvalue index")
 plt.ylabel("Eigenvalue / trace")
-plt.legend()
 plt.tight_layout()
 plt.show()
 
@@ -139,7 +135,8 @@ for r in ranks:
     }
     m, s = evaluate(metric, covs_scm)
     acc.append(m)
-    print(f"Wasserstein (rank {r:2d}, SCM): accuracy {m * 100:.2f}% +/- {s * 100:.2f}")
+    print(f"Wasserstein (rank {r:2d}, SCM): "
+          f"accuracy {m * 100:.2f}% +/- {s * 100:.2f}")
 
 ref_wass, _ = evaluate({
     "mean": partial(mean_wasserstein, maxiter=1000),
@@ -150,7 +147,8 @@ ref_riem, _ = evaluate({
     "distance": "riemann",
 }, covs_lwf)
 print(f"Wasserstein (full rank, Ledoit-Wolf): accuracy {ref_wass * 100:.2f}%")
-print(f"Affine-invariant Riemann (Ledoit-Wolf): accuracy {ref_riem * 100:.2f}%")
+print("Affine-invariant Riemann (Ledoit-Wolf): "
+      f"accuracy {ref_riem * 100:.2f}%")
 
 ###############################################################################
 # Accuracy as a function of the rank
