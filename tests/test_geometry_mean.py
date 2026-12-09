@@ -78,7 +78,7 @@ def test_mean_init(kind, mean, get_mats):
 
 ###############################################################################
 
-means_weighted = [
+means_weighted_full_rank = [
     mean_chol,
     mean_euclid,
     mean_harmonic,
@@ -90,10 +90,12 @@ means_weighted = [
     mean_riemann,
     mean_thompson,
     mean_wasserstein,
+    nanmean_riemann,
+]
+means_weighted = means_weighted_full_rank + [
     pytest.param(
         partial(mean_wasserstein, rank=2), id="mean_wasserstein_rank"
     ),
-    nanmean_riemann,
 ]
 
 
@@ -122,7 +124,8 @@ def test_mean_weight_zero(kind, mean, get_mats, get_weights):
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
-@pytest.mark.parametrize("mean", means_weighted)
+# a fixed-rank mean of a single matrix is its truncation, not the matrix
+@pytest.mark.parametrize("mean", means_weighted_full_rank)
 def test_mean_weight_one(kind, mean, get_mats):
     """Setting one weight to 1 it's like the mat"""
     n_matrices, n_channels = 4, 3
