@@ -139,7 +139,7 @@ for r in ranks:
     }
     m, s = evaluate(metric, covs_scm)
     acc.append(m)
-    print(f"Rank {r:2d}: accuracy {m * 100:.2f}% +/- {s * 100:.2f}")
+    print(f"Wasserstein (rank {r:2d}, SCM): accuracy {m * 100:.2f}% +/- {s * 100:.2f}")
 
 ref_wass, _ = evaluate({
     "mean": partial(mean_wasserstein, maxiter=1000),
@@ -150,7 +150,7 @@ ref_riem, _ = evaluate({
     "distance": "riemann",
 }, covs_lwf)
 print(f"Wasserstein (full rank, Ledoit-Wolf): accuracy {ref_wass * 100:.2f}%")
-print(f"Riemann (Ledoit-Wolf): accuracy {ref_riem * 100:.2f}%")
+print(f"Affine-invariant Riemann (Ledoit-Wolf): accuracy {ref_riem * 100:.2f}%")
 
 ###############################################################################
 # Accuracy as a function of the rank

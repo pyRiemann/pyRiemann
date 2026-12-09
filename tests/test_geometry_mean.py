@@ -90,6 +90,9 @@ means_weighted = [
     mean_riemann,
     mean_thompson,
     mean_wasserstein,
+    pytest.param(
+        partial(mean_wasserstein, rank=2), id="mean_wasserstein_rank"
+    ),
     nanmean_riemann,
 ]
 
@@ -584,13 +587,14 @@ def test_mean_riemann_check_raise():
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 def test_mean_wasserstein_rank_full(kind, get_mats):
-    X = get_mats(5, 4, kind)
-    assert mean_wasserstein(X, rank=4) == approx(mean_wasserstein(X))
+    n_channels = 4
+    X = get_mats(5, n_channels, kind)
+    assert mean_wasserstein(X, rank=n_channels) == approx(mean_wasserstein(X))
 
 
 @pytest.mark.parametrize("kindQ", ["orth", "unit"])
 def test_mean_wasserstein_rank_commuting(kindQ, get_mats, rndstate, backend):
-    """Same support of rank 3: M = Q diag((sum_i w_i sqrt(d_i))^2) Q^H"""
+    """Same support of fixed-rank: M = Q diag((sum_i w_i sqrt(d_i))^2) Q^H"""
     n_matrices, n, rank = 4, 5, 3
     Q = get_mats(1, n, kindQ)[0]
     d = rndstate.uniform(0.5, 2, (n_matrices, n))
@@ -612,8 +616,11 @@ def test_mean_wasserstein_rank_untruncated(kindQ, get_mats, backend):
     s = mean_i sqrt(d_i); differs from the mean of rank-2 truncated inputs"""
     Q = get_mats(1, 4, kindQ)[0]
     xp = get_namespace(Q)
-    d = [[9., 4., 2.25, 1.], [4., 9., 2.25, 1.], [1.21, 1., 6.25, .81]]
-    d = to_backend(np.array(d), backend)
+    d = xp.asarray(
+        [[9., 4., 2.25, 1.], [4., 9., 2.25, 1.], [1.21, 1., 6.25, .81]],
+        dtype=xp.float64,
+        device=device(Q),
+    )
     X = xp.stack([(Q * d[i]) @ ctranspose(Q) for i in range(3)])
     s = xp.mean(xp.sqrt(d), axis=0)  # s = [2.033, 2., 1.833, 0.967]
     expected = (Q[:, :2] * s[:2] ** 2) @ ctranspose(Q[:, :2])
@@ -621,14 +628,12 @@ def test_mean_wasserstein_rank_untruncated(kindQ, get_mats, backend):
 
 
 @pytest.mark.parametrize("kind", ["real", "comp"])
-def test_mean_wasserstein_rank_output(kind, rndstate, backend):
-    """Rank-2 inputs, batch (2, 5): output (2, 6, 6), Hermitian, rank 2"""
-    Y = rndstate.randn(2, 5, 6, 2)
-    if kind == "comp":
-        Y = Y + 1j * rndstate.randn(2, 5, 6, 2)
-    X = to_backend(Y @ ctranspose(Y), backend)
+def test_mean_wasserstein_rank_output(kind, get_mats):
+    n_batch, n_matrices, n_channels, n_rank = 2, 5, 6, 2
+    Y = get_mats(n_batch, [n_matrices, n_channels, n_rank], kind)
+    X = Y @ ctranspose(Y)
     M = mean_wasserstein(X, rank=2, maxiter=500)
-    assert M.shape == (2, 6, 6)
+    assert M.shape == (n_batch, n_channels, n_channels)
     assert M == approx(ctranspose(M))
     xp = get_namespace(M)
     for Mi in M:

@@ -1026,11 +1026,12 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
     return M
 
 
-def _mean_wasserstein_fixed_rank(X, M, rank, tol, maxiter, sample_weight):
-    """Fixed-rank Wasserstein mean, starting from M."""
+def _mean_wasserstein_fixed_rank(X, init, rank, tol, maxiter, sample_weight):
+    """Fixed-rank Wasserstein mean."""
     xp = get_namespace(X)
 
-    def _factor(C, k):  # Y such that Y Y^H is C truncated to rank k
+    def _factor(C, k): 
+        """return Y such that Y Y^H is C truncated to rank k"""
         eigvals, eigvecs = xp.linalg.eigh(C)
         eigvals = xp.clip(eigvals[..., -k:], 0, None)
         return eigvecs[..., -k:] * xp.sqrt(eigvals)[..., None, :]
@@ -1060,7 +1061,7 @@ def mean_wasserstein(
     adapted to the same convergence criterion as the Riemannian mean.
 
     If ``rank`` is given, a fixed-rank Wasserstein mean of SPSD/HPSD
-    matrices is computed instead, see ``rank`` below.
+    matrices is computed instead [3]_.
 
     Parameters
     ----------
@@ -1090,6 +1091,8 @@ def mean_wasserstein(
         result depends on ``init``.
         Unlike the full-rank mean, it can be computed when matrices share a
         common kernel, as covariance matrices of EEG with average reference.
+        
+        .. versionadded:: 0.13
 
     Returns
     -------
@@ -1105,7 +1108,7 @@ def mean_wasserstein(
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
         Ensure mean robust for PSD matrices.
-        Add parameter ``rank``.
+        Add parameter ``rank`` for fixed-rank mean.
 
     See Also
     --------
@@ -1138,6 +1141,7 @@ def mean_wasserstein(
     else:
         init = check_init(init, n, like=X)
     M = init
+
     if rank is not None:
         return _mean_wasserstein_fixed_rank(
             X, M, rank, tol, maxiter, sample_weight
