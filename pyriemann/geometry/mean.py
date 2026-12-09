@@ -1030,14 +1030,14 @@ def _mean_wasserstein_fixed_rank(X, init, rank, tol, maxiter, sample_weight):
     """Fixed-rank Wasserstein mean."""
     xp = get_namespace(X)
 
-    def _factor(C, k): 
-        """return Y such that Y Y^H is C truncated to rank k"""
+    def _factor(C, k):
+        """Return Y such that Y Y^H is C truncated to rank k"""
         eigvals, eigvecs = xp.linalg.eigh(C)
         eigvals = xp.clip(eigvals[..., -k:], 0, None)
         return eigvecs[..., -k:] * xp.sqrt(eigvals)[..., None, :]
 
     # inputs keep all their eigenvalues, only the mean has rank `rank`
-    Yi, Y = _factor(X, X.shape[-1]), _factor(M, rank)
+    Yi, Y = _factor(X, X.shape[-1]), _factor(init, rank)
     for _ in range(maxiter):
         U, _, Vh = xp.linalg.svd(ctranspose(Yi) @ Y, full_matrices=False)
         Y_new = xp.tensordot(sample_weight, Yi @ (U @ Vh), axes=([0], [0]))
@@ -1091,7 +1091,7 @@ def mean_wasserstein(
         result depends on ``init``.
         Unlike the full-rank mean, it can be computed when matrices share a
         common kernel, as covariance matrices of EEG with average reference.
-        
+
         .. versionadded:: 0.13
 
     Returns
