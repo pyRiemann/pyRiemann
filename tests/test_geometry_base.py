@@ -118,6 +118,23 @@ def test_funm_error():
         logm([5.2])
 
 
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+@pytest.mark.parametrize("funm", [
+    expm,
+    invsqrtm,
+    logm,
+    pytest.param(partial(powm, alpha=0.2), id="powm"),
+    sqrtm,
+])
+@pytest.mark.parametrize("bad_value", [np.nan, np.inf])
+def test_funm_non_finite(funm, bad_value, kind, get_mats):
+    """Non-finite input is reported as such, not as a PD failure."""
+    X = get_mats(1, 3, kind)
+    X[0, 0, 0] = bad_value
+    with pytest.raises(ValueError, match="only finite values"):
+        funm(X)
+
+
 @pytest.mark.parametrize("funm", [
     expm,
     invsqrtm,

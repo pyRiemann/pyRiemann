@@ -157,8 +157,9 @@ def _matrix_operator(X, operator):
     if xp.isdtype(X.dtype, ("real floating", "complex floating")) \
             and not bool(xp.all(xp.isfinite(X))):
         raise ValueError(
-            "Matrices must be positive definite. "
-            "You should add regularization to avoid this error."
+            "Matrices must contain only finite values: input has NaN or "
+            "infinite entries. Regularization cannot fix this, check the "
+            "data used to build the matrices."
         )
 
     eigvals, eigvecs = xp.linalg.eigh(X)
