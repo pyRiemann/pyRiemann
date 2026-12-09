@@ -1040,7 +1040,7 @@ def _mean_wasserstein_fixed_rank(X, init, rank, tol, maxiter, sample_weight):
     Yi, Y = _factor(X, X.shape[-1]), _factor(init, rank)
     for _ in range(maxiter):
         U, _, Vh = xp.linalg.svd(ctranspose(Yi) @ Y, full_matrices=False)
-        Y_new = xp.tensordot(sample_weight, Yi @ (U @ Vh), axes=([0], [0]))
+        Y_new = xp.tensordot(sample_weight, Yi @ U @ Vh, axes=([0], [0]))
         crit = xp.linalg.matrix_norm(Y_new - Y)
         Y = Y_new
         if crit <= tol:
