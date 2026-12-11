@@ -134,7 +134,7 @@ v0.13.dev
   and align it on scikit-learn: inertia is now the sum of squared distances,
   and ``score()`` returns the opposite of inertia instead of an accuracy.
   :pr:`513` by :user:`qbarthelemy`
-  
+
 - Fix :class:`pyriemann.regression.SVR` used with ``kernel_fct="precomputed"``.
   :pr:`514` by :user:`qbarthelemy`
 
@@ -170,9 +170,14 @@ v0.13.dev
   :pr:`524` by :user:`sylvchev`
 
 - Correct non-convergence path for :func:`pyriemann.geometry.mean.mean_alm`,
-  :func:`pyriemann.geometry.mean.mean_bmp` and 
+  :func:`pyriemann.geometry.mean.mean_bmp` and
   :func:`pyriemann.geometry.mean.mean_cheap`.
   :pr:`525` by :user:`qbarthelemy`
+
+- Correct example on ensemble of coherence-based classifiers for scikit-learn 1.10,
+  which removed parameter ``penalty`` of ``LogisticRegression`` and deprecated
+  ``intercept_scaling``, unused by solver ``saga``.
+  :pr:`531` by :user:`sylvchev`
 
 v0.12 (July 2026)
 -----------------
@@ -456,7 +461,7 @@ v0.7 (October 2024)
 - Enhance :class:`pyriemann.spatialfilters.CSP` adding parameter ``ajd_method``.
   :pr:`313` by :user:`qbarthelemy`
 
-- Add :func:`pyriemann.geometry.distance.distance_poweuclid` and 
+- Add :func:`pyriemann.geometry.distance.distance_poweuclid` and
   :func:`pyriemann.geometry.mean.mean_poweuclid` to use power Euclidean metric.
   :pr:`312` by :user:`qbarthelemy`
 
@@ -524,7 +529,7 @@ v0.6 (April 2024)
   and :func:`pyriemann.utils.viz.plot_cov_ellipse` for display.
   :pr:`287` by :user:`qbarthelemy` and :user:`gcattan`
 
-- Add :class:`pyriemann.estimation.CrossSpectra`, and 
+- Add :class:`pyriemann.estimation.CrossSpectra`, and
   deprecate ``pyriemann.estimation.CospCovariances`` renamed into :class:`pyriemann.estimation.CoSpectra`.
   :pr:`288` by :user:`qbarthelemy`
 
