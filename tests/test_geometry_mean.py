@@ -1,4 +1,5 @@
 from functools import partial
+import warnings
 
 from array_api_compat import array_namespace as get_namespace, device
 import numpy as np
@@ -505,8 +506,27 @@ def test_mean_geo_weight_diag(mean, rndstate, get_weights):
 def test_mean_alm_weight_warning(get_mats, get_weights):
     n_matrices = 3
     X = get_mats(n_matrices, 2, "spd")
-    with pytest.warns(UserWarning, match="sample_weight"):
+    with pytest.warns(UserWarning, match="sample_weight") as record:
         mean_alm(X, sample_weight=get_weights(n_matrices))
+    assert record[0].filename == __file__
+
+
+def test_mean_alm_weight_uniform(get_mats):
+    """Estimators pass uniform weights when the user gives none"""
+    n_matrices = 3
+    X = get_mats(n_matrices, 2, "spd")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        mean_alm(X, sample_weight=np.ones(n_matrices))
+
+
+def test_mean_alm_errors(get_mats):
+    n_matrices = 3
+    X = get_mats(n_matrices, 2, "spd")
+    with pytest.raises(ValueError, match="sum up to zero"):
+        mean_alm(X, sample_weight=np.zeros(n_matrices))
+    with pytest.raises(TypeError):
+        mean_alm(X, maxitr=5)
 
 
 @pytest.mark.parametrize("n_dim1, n_dim2", [(4, 5), (5, 4)])

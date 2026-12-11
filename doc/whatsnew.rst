@@ -179,10 +179,11 @@ v0.13.dev
   ``intercept_scaling``, unused by solver ``saga``.
   :pr:`531` by :user:`sylvchev`
 
-- Deprecate parameter ``sample_weight`` in :func:`pyriemann.geometry.mean.mean_alm`,
+- Ignore parameter ``sample_weight`` in :func:`pyriemann.geometry.mean.mean_alm`, with a warning when weights are not uniform,
   use ``sample_weight`` in AJD initialization of :func:`pyriemann.geometry.mean.mean_ale`,
-  correct weighted version of :func:`pyriemann.geometry.mean.mean_bmp`, and
-  add parameter ``sample_weight`` in :func:`pyriemann.geometry.mean.mean_cheap`.
+  correct weighted version of :func:`pyriemann.geometry.mean.mean_bmp`,
+  correct :func:`pyriemann.geometry.mean.mean_cheap`, whose results change even without weights, and add its parameter ``sample_weight``,
+  and raise a ``ValueError`` when sample weights sum up to zero.
   :pr:`529` by :user:`qbarthelemy`
 
 v0.12 (July 2026)
