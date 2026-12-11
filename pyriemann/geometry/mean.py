@@ -65,6 +65,8 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
         Add parameter ``init``.
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Use ``sample_weight`` in AJD initialization.
 
     See Also
     --------
@@ -81,7 +83,7 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
     n_matrices, n, _ = X.shape
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     if init is None:
-        B = ajd_pham(X)[0]
+        B = ajd_pham(X, sample_weight=sample_weight)[0]
     else:
         B = check_init(init, n, like=X)
 
@@ -108,10 +110,11 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
+def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
     r"""Ando-Li-Mathias (ALM) mean of SPD/HPD matrices.
 
-    Ando-Li-Mathias (ALM) mean is computed recursively, generalizing from [1]_:
+    Ando-Li-Mathias (ALM) mean is a geometric mean computed recursively,
+    generalizing from [1]_:
 
     .. math::
         \mathbf{M} = X_1^{\frac{1}{2}} (X_1^{-\frac{1}{2}}X_2^{\frac{1}{2}}
@@ -131,6 +134,9 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
 
+        .. deprecated:: 0.13
+            This parameter is deprecated and will be removed in version 0.15.0.
+
     Returns
     -------
     M : ndarray, shape (..., n, n)
@@ -145,6 +151,7 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
         Correct non-convergence path.
+        Deprecate parameter ``sample_weight``.
 
     See Also
     --------
@@ -157,27 +164,34 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
         T. Ando, C.-K. Li, and R. Mathias. Linear Algebra and its Applications.
         Volume 385, July 2004, Pages 305-334.
     """
+    if kwargs.get("sample_weight") is not None:
+        warnings.warn(
+            "Parameter sample_weight is not supported by mean_alm and is "
+            "ignored.",
+            stacklevel=2,
+        )
     xp = get_namespace(X)
     n_matrices, _, _ = X.shape
-    sample_weight = check_weights(sample_weight, n_matrices, like=X)
 
     if n_matrices == 1:
         return X[0]
 
     if n_matrices == 2:
-        return _mean_riemann_2mats(X, sample_weight)
+        return geodesic_riemann(X[0], X[1], alpha=0.5)
 
     M = X
     for _ in range(maxiter):
-        M_iter = xp.zeros_like(M)
-        for h in range(n_matrices):
-            s = np.mod(np.arange(h, h + n_matrices - 1) + 1, n_matrices)
-            M_iter[h] = mean_alm(M[s], sample_weight=sample_weight[s])
+        Mnew = xp.zeros_like(M)
+        for i in range(n_matrices):
+            not_i = np.mod(np.arange(i, i + n_matrices - 1) + 1, n_matrices)
+            Mnew[i] = mean_alm(M[not_i], tol=tol, maxiter=maxiter)
 
-        norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
-        norm_c = xp.linalg.matrix_norm(M[0], ord=2)
-        M = M_iter
-        if norm_iter / norm_c < tol:
+        crit = (
+            xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
+            / xp.linalg.matrix_norm(M[0], ord=2)
+        )
+        M = Mnew
+        if crit < tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
@@ -189,7 +203,7 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
 def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     """Bini-Meini-Poloni (BMP) mean of SPD/HPD matrices.
 
-    Bini-Meini-Poloni (BMP) mean is computed recursively [1]_.
+    Bini-Meini-Poloni (BMP) mean is a geometric mean computed recursively [1]_.
 
     Parameters
     ----------
@@ -212,6 +226,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     .. versionadded:: 0.12
     .. versionchanged:: 0.13
         Correct non-convergence path.
+        Correct weighted mean.
 
     See Also
     --------
@@ -236,19 +251,29 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
 
     M = X
     for _ in range(maxiter):
-        M_iter = xp.zeros_like(M)
-        for h in range(n_matrices):
-            s = np.mod(np.arange(h, h + n_matrices - 1) + 1, n_matrices)
-            M_iter[h] = geodesic_riemann(
-                M[h],
-                mean_bmp(M[s], sample_weight=sample_weight[s]),
-                alpha=(n_matrices - 1) / n_matrices,
+        Mnew = xp.zeros_like(M)
+        for i in range(n_matrices):
+            if sample_weight[i] == 1:  # other weights are zero
+                Mnew[i] = M[i]
+                continue
+            not_i = np.mod(np.arange(i, i + n_matrices - 1) + 1, n_matrices)
+            Mnew[i] = geodesic_riemann(
+                M[i],
+                mean_bmp(
+                    M[not_i],
+                    sample_weight=sample_weight[not_i],
+                    tol=tol,
+                    maxiter=maxiter,
+                ),
+                alpha=xp.sum(sample_weight[not_i]),
             )
 
-        norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
-        norm_c = xp.linalg.matrix_norm(M[0], ord=2)
-        M = M_iter
-        if norm_iter / norm_c < tol:
+        crit = (
+            xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
+            / xp.linalg.matrix_norm(M[0], ord=2)
+        )
+        M = Mnew
+        if crit < tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
@@ -257,10 +282,10 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_cheap(X, *, tol=1e-7, maxiter=50, **kwargs):
+def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     """Cheap mean of SPD/HPD matrices.
 
-    Cheap mean is computed as described in [1]_.
+    Cheap mean is computed as described in [1]_ [2]_.
 
     Parameters
     ----------
@@ -270,6 +295,10 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, **kwargs):
         Tolerance to stop the gradient descent.
     maxiter : int, default=50
         Maximum number of iterations.
+    sample_weight : None | ndarray, shape (n_matrices,), default=None
+        Weights for each matrix. If None, it uses equal weights.
+
+        .. versionadded:: 0.13
 
     Returns
     -------
@@ -281,6 +310,7 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, **kwargs):
     .. versionadded:: 0.12
     .. versionchanged:: 0.13
         Correct non-convergence path.
+        Add parameter ``sample_weight``.
 
     See Also
     --------
@@ -291,29 +321,37 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, **kwargs):
     .. [1] `A note on computing matrix geometric means
         <https://poisson.phc.dm.unipi.it/~maxreen/bruno/pdf/D.%20Bini%20and%20B.%20Iannazzo%20-%20A%20note%20on%20computing%20Matrix%20Geometric%20Means.pdf>`_
         D. Bini and B. Iannazzo. Advances in Computational Mathematics. 2011
+    .. [2] `Convergence properties of sequences related to the Ando–Li–Mathias
+        construction and to the weighted Cheap mean
+        <https://link.springer.com/article/10.1007/s43036-024-00411-z>`_
+        D. Bini, B. Iannazzo and J. Meng. Advances in Operator Theory. 2025
     """  # noqa
     xp = get_namespace(X)
     n_matrices, _, _ = X.shape
+    sample_weight = check_weights(sample_weight, n_matrices, like=X)
 
     if n_matrices == 1:
         return X[0]
 
     if n_matrices == 2:
-        return geodesic_riemann(X[0], X[1], alpha=0.5)
+        return _mean_riemann_2mats(X, sample_weight)
 
     M = X
     for _ in range(maxiter):
-        M_iter = xp.zeros_like(M)
-        for h in range(n_matrices):
-            M_ = xp.concatenate((M[:h], M[h+1:]), axis=0)
-            M_iter[h] = M[h] @ expm(
-                xp.sum(logm(xp.linalg.solve(M[h], M_)), axis=0) / n_matrices
-            )
+        Mnew = xp.zeros_like(M)
+        M12, Mm12 = sqrtm(M), invsqrtm(M)
+        for i in range(n_matrices):
+            Mnew[i] = M12[i] @ mean_logeuclid(
+                Mm12[i] @ M @ Mm12[i],
+                sample_weight=sample_weight,
+            ) @ M12[i]
 
-        norm_iter = xp.linalg.matrix_norm(M_iter[0] - M[0], ord=2)
-        norm_c = xp.linalg.matrix_norm(M[0], ord=2)
-        M = M_iter
-        if norm_iter / norm_c < tol:
+        crit = (
+            xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
+            / xp.linalg.matrix_norm(M[0], ord=2)
+        )
+        M = Mnew
+        if crit < tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
@@ -1016,12 +1054,12 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
 
     weight_cum = xp.max(sample_weight)
     for _ in range(maxiter):
-        M_prev = M
+        Mold = M
         for j in range(n_matrices):
             weight_cum += sample_weight[j]
             M = geodesic_thompson(M, X[j], sample_weight[j] / weight_cum)
 
-        crit = xp.linalg.matrix_norm(M - M_prev, ord="fro")
+        crit = xp.linalg.matrix_norm(M - Mold, ord="fro")
         if crit <= tol:
             break
     else:
