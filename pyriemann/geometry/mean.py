@@ -264,9 +264,10 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
                 alpha=xp.sum(sample_weight[not_i]),
             )
 
-        crit = (
-            xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
-            / xp.linalg.matrix_norm(M[0], ord=2)
+        # all iterates: with a zero weight, M[0] can be fixed from the start
+        crit = xp.max(
+            xp.linalg.matrix_norm(Mnew - M, ord=2)
+            / xp.linalg.matrix_norm(M, ord=2)
         )
         M = Mnew
         if crit < tol:
