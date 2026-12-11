@@ -97,11 +97,11 @@ def test_psd_fixed_rank_factor(kind, get_mats):
     n_matrices, n_channels, rank = 3, 5, 2
     X = get_mats(n_matrices, n_channels, kind)
     Y = _fixed_rank_factor(X, n_channels)
-    assert Y @ Y.conj().swapaxes(-2, -1) == approx(X)
+    assert Y @ ctranspose(Y) == approx(X)
 
     Y = _fixed_rank_factor(X, rank)
     assert Y.shape == (n_matrices, n_channels, rank)
-    assert np.linalg.eigvalsh(Y @ Y.conj().swapaxes(-2, -1))[..., -rank:] \
+    assert np.linalg.eigvalsh(Y @ ctranspose(Y))[..., -rank:] \
         == approx(np.linalg.eigvalsh(X)[..., -rank:])
 
 
@@ -114,8 +114,7 @@ def test_psd_closest_representative(kind, get_mats):
     Y2 = _fixed_rank_factor(get_mats(n_matrices, n_channels, kind), n_channels)
     Q = get_mats(n_matrices, n_channels, "orth")
     Y = _closest_representative(Y1, Y2)
-    assert Y @ Y.conj().swapaxes(-2, -1) \
-        == approx(Y1 @ Y1.conj().swapaxes(-2, -1))
+    assert Y @ ctranspose(Y) == approx(Y1 @ ctranspose(Y1))
     assert np.all(
         np.linalg.norm(Y - Y2, axis=(-2, -1))
         <= np.linalg.norm(Y1 @ Q - Y2, axis=(-2, -1))
