@@ -131,9 +131,7 @@ ppl_baseline["FgMDM"] = Pipeline(steps=step_mdm)
 spectral_met = ["cov", "lagged", "instantaneous"]
 fmin, fmax = 8, 35
 param_lr = {
-    "penalty": "elasticnet",
     "l1_ratio": 0.15,
-    "intercept_scaling": 1000.0,
     "solver": "saga",
 }
 param_ft = {"fmin": fmin, "fmax": fmax, "fs": fs}
