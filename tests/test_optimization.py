@@ -3,6 +3,7 @@ from numpy.testing import assert_array_almost_equal
 import pytest
 from pytest import approx
 
+from pyriemann.geometry.base import ctranspose
 from pyriemann.geometry.distance import distance
 from pyriemann.optimization.grassmann import (
     _get_rotation_manifold,
