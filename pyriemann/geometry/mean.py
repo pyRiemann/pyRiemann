@@ -13,6 +13,10 @@ from .base import ctranspose, sqrtm, invsqrtm, logm, expm, powm, _vectorize_nd
 from .distance import distance_riemann
 from .geodesic import geodesic_riemann, geodesic_thompson
 from .tangentspace import log_map_wasserstein, exp_map_wasserstein
+from ..optimization.positive_semidefinite import (
+    _closest_representative,
+    _fixed_rank_factor,
+)
 
 
 def _mean_riemann_2mats(X, sample_weight):
@@ -1030,17 +1034,13 @@ def _mean_wasserstein_fixed_rank(X, init, rank, tol, maxiter, sample_weight):
     """Fixed-rank Wasserstein mean."""
     xp = get_namespace(X)
 
-    def _factor(C, k):
-        """Return Y such that Y Y^H is C truncated to rank k"""
-        eigvals, eigvecs = xp.linalg.eigh(C)
-        eigvals = xp.clip(eigvals[..., -k:], 0, None)
-        return eigvecs[..., -k:] * xp.sqrt(eigvals)[..., None, :]
-
     # inputs keep all their eigenvalues, only the mean has rank `rank`
-    Yi, Y = _factor(X, X.shape[-1]), _factor(init, rank)
+    Yi = _fixed_rank_factor(X, X.shape[-1])
+    Y = _fixed_rank_factor(init, rank)
     for _ in range(maxiter):
-        U, _, Vh = xp.linalg.svd(ctranspose(Yi) @ Y, full_matrices=False)
-        Ynew = xp.tensordot(sample_weight, Yi @ U @ Vh, axes=([0], [0]))
+        Ynew = xp.tensordot(
+            sample_weight, _closest_representative(Yi, Y), axes=([0], [0])
+        )
         crit = xp.linalg.matrix_norm(Ynew - Y)
         Y = Ynew
         if crit <= tol:
