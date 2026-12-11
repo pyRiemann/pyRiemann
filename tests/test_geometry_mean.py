@@ -202,6 +202,16 @@ def test_mean_convergence_path(mean, get_mats):
     assert mean(X, tol=0) == approx(mean(X))
 
 
+@pytest.mark.parametrize("params", [{"maxiter": 1}, {"tol": 0, "maxiter": 3}])
+def test_mean_bmp_recursion_parameters(params, get_mats):
+    """Parameters tol and maxiter only apply to the outer iteration"""
+    n_matrices, n_channels = 4, 2
+    X = get_mats(n_matrices, n_channels, "spd")
+    with pytest.warns(UserWarning, match="Convergence not reached") as record:
+        mean_bmp(X, **params)
+    assert len(record) == 1
+
+
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 @pytest.mark.parametrize(
     "mean",
