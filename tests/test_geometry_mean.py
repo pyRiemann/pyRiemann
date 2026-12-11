@@ -126,8 +126,6 @@ def test_mean_weight_zero(kind, mean, get_mats, get_weights):
 @pytest.mark.parametrize("mean", means_weighted)
 def test_mean_weight_one(kind, mean, get_mats):
     """Setting one weight to 1 it's like the mat"""
-    if mean is mean_ale:
-        pytest.skip("AJD initialization requires strictly positive weights")
     n_matrices, n_channels = 3, 3
     X = get_mats(n_matrices, n_channels, kind)
     weights = np.zeros(n_matrices)

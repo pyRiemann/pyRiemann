@@ -79,7 +79,8 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
     n_matrices, n, _ = X.shape
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     if init is None:
-        B = ajd_pham(X, sample_weight=sample_weight)[0]
+        pos = sample_weight > 0  # AJD requires strictly positive weights
+        B = ajd_pham(X[pos], sample_weight=sample_weight[pos])[0]
     else:
         B = check_init(init, n, like=X)
 
