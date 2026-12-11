@@ -185,6 +185,10 @@ v0.13.dev
   add parameter ``sample_weight`` in :func:`pyriemann.geometry.mean.mean_cheap`.
   :pr:`529` by :user:`qbarthelemy`
 
+- Enhance :func:`pyriemann.geometry.mean.mean_wasserstein` adding parameter ``rank`` to
+  compute a fixed-rank Wasserstein mean of SPSD/HPSD matrices.
+  :pr:`526` by :user:`sylvchev`
+
 v0.12 (July 2026)
 -----------------
 

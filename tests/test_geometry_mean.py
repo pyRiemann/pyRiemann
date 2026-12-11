@@ -6,7 +6,7 @@ import pytest
 from scipy.stats import hmean, gmean as gmean_sp
 
 from conftest import to_backend, approx
-from pyriemann.geometry.base import invsqrtm, logm, sqrtm
+from pyriemann.geometry.base import ctranspose, invsqrtm, logm, sqrtm
 from pyriemann.geometry.geodesic import geodesic_riemann
 from pyriemann.geometry.mean import (
     gmean,
@@ -94,6 +94,9 @@ means_weighted = [
     mean_riemann,
     mean_thompson,
     mean_wasserstein,
+    pytest.param(
+        partial(mean_wasserstein, rank=2), id="mean_wasserstein_rank"
+    ),
     nanmean_riemann,
 ]
 
@@ -125,7 +128,7 @@ def test_mean_weight_zero(kind, mean, get_mats, get_weights):
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 @pytest.mark.parametrize("mean", means_weighted)
 def test_mean_weight_one(kind, mean, get_mats):
-    """Setting one weight to 1 it's like the mat"""
+    """Setting one weight to 1 it's like passing only the mat"""
     if mean is mean_ale:
         pytest.skip("AJD initialization requires strictly positive weights")
     n_matrices, n_channels = 3, 3
@@ -133,7 +136,7 @@ def test_mean_weight_one(kind, mean, get_mats):
     weights = np.zeros(n_matrices)
     weights[0] = 1
 
-    assert mean(X, sample_weight=weights) == approx(X[0])
+    assert mean(X, sample_weight=weights) == approx(mean(X[0:1]))
 
 
 @pytest.mark.parametrize("mean", means_weighted)
@@ -178,6 +181,9 @@ def test_mean_weight_equivalence_duplicate(kind, weights, mean, get_mats):
         mean_riemann,
         mean_thompson,
         mean_wasserstein,
+        pytest.param(  # full rank, for a SPD output
+            partial(mean_wasserstein, rank=2), id="mean_wasserstein_rank"
+        ),
         nanmean_riemann
     ]
 )
@@ -638,6 +644,87 @@ def test_mean_riemann_check_raise():
             mean_riemann(X)
 
 
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_mean_wasserstein_rank_full(kind, get_mats):
+    n_channels = 4
+    X = get_mats(5, n_channels, kind)
+    assert mean_wasserstein(X, rank=n_channels) == approx(mean_wasserstein(X))
+
+
+@pytest.mark.parametrize("kindQ", ["orth", "unit"])
+def test_mean_wasserstein_rank_commuting(kindQ, get_mats, rndstate, backend):
+    """Same support of fixed-rank: M = Q diag((sum_i w_i sqrt(d_i))^2) Q^H"""
+    n_matrices, n, rank = 4, 5, 3
+    Q = get_mats(1, n, kindQ)[0]
+    d = rndstate.uniform(0.5, 2, (n_matrices, n))
+    d[:, rank:] = 0
+    w = rndstate.rand(n_matrices)
+    w /= w.sum()
+    d, w = to_backend(d, backend), to_backend(w, backend)
+    xp = get_namespace(Q)
+    X = xp.stack([(Q * d[i]) @ ctranspose(Q) for i in range(n_matrices)])
+    expected = (Q * (w @ xp.sqrt(d)) ** 2) @ ctranspose(Q)
+
+    assert mean_wasserstein(X, rank=rank, sample_weight=w) == approx(expected)
+    assert mean_wasserstein(X[[0, 0, 0]], rank=rank) == approx(X[0])
+
+
+@pytest.mark.parametrize("kindQ", ["orth", "unit"])
+def test_mean_wasserstein_rank_untruncated(kindQ, get_mats, backend):
+    """Full-rank commuting inputs, rank 2: keep the 2 largest components of
+    s = mean_i sqrt(d_i); differs from the mean of rank-2 truncated inputs"""
+    Q = get_mats(1, 4, kindQ)[0]
+    xp = get_namespace(Q)
+    d = xp.asarray(
+        [[9., 4., 2.25, 1.], [4., 9., 2.25, 1.], [1.21, 1., 6.25, .81]],
+        dtype=xp.float64,
+        device=device(Q),
+    )
+    X = xp.stack([(Q * d[i]) @ ctranspose(Q) for i in range(3)])
+    s = xp.mean(xp.sqrt(d), axis=0)  # s = [2.033, 2., 1.833, 0.967]
+    expected = (Q[:, :2] * s[:2] ** 2) @ ctranspose(Q[:, :2])
+    assert mean_wasserstein(X, rank=2, maxiter=500) == approx(expected)
+
+
+@pytest.mark.parametrize("kind", ["real", "comp"])
+def test_mean_wasserstein_rank_output(kind, get_mats):
+    n_batch, n_matrices, n_channels, n_rank = 2, 5, 6, 2
+    Y = get_mats(n_batch, [n_matrices, n_channels, n_rank], kind)
+    X = Y @ ctranspose(Y)
+    M = mean_wasserstein(X, rank=2, maxiter=500)
+    assert M.shape == (n_batch, n_channels, n_channels)
+    assert M == approx(ctranspose(M))
+    xp = get_namespace(M)
+    for Mi in M:
+        ev = xp.linalg.eigvalsh(Mi)
+        assert int(xp.sum(ev > 1e-8 * xp.max(ev))) == 2
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_mean_wasserstein_rank_common_kernel(kind, get_mats):
+    """Non-commuting inputs with a common kernel, as EEG with average
+    reference: the full-rank mean fails, the rank n-1 mean keeps the kernel"""
+    n_matrices, n = 6, 5
+    S = get_mats(n_matrices, n, kind)
+    xp = get_namespace(S)
+    ones = xp.ones((n, 1), dtype=S.dtype, device=device(S))
+    P = xp.eye(n, dtype=S.dtype, device=device(S)) - ones @ ones.T / n
+    X = P @ S @ P
+    with pytest.raises(ValueError):
+        mean_wasserstein(X)
+    M = mean_wasserstein(X, rank=n - 1, maxiter=500)
+    assert M @ ones == approx(xp.zeros_like(ones))
+    ev = xp.linalg.eigvalsh(M)
+    assert int(xp.sum(ev > 1e-8 * xp.max(ev))) == n - 1
+
+
+def test_mean_wasserstein_rank_error(get_mats):
+    X = get_mats(3, 4, "spd")
+    for rank in [0, 5]:
+        with pytest.raises(ValueError, match="rank"):
+            mean_wasserstein(X, rank=rank)
+
+
 ###############################################################################
 
 
@@ -748,3 +835,4 @@ def test_gmean_arguments(get_mats):
     gmean(X, metric="ale", maxiter=5)
     gmean(X, metric="logdet", tol=10e-3)
     gmean(X, metric="riemann", init=X[0])
+    gmean(X, metric="wasserstein", rank=1)
