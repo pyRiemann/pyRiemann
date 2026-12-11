@@ -130,7 +130,7 @@ def test_mean_weight_one(kind, mean, get_mats):
     weights = np.zeros(n_matrices)
     weights[0] = 1
 
-    assert mean(X, sample_weight=weights) == approx(mean(X[:1]))
+    assert mean(X, sample_weight=weights) == approx(mean(X[0]))
 
 
 @pytest.mark.parametrize("mean", means_weighted)
