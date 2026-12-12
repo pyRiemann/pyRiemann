@@ -837,6 +837,25 @@ def test_mean_masked_riemann_full_masks(kind, get_mats, get_weights):
     assert M == approx(mean_riemann(X, sample_weight=weights))
 
 
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_mean_masked_riemann_single_precision(kind, get_mats, get_masks):
+    """Single precision inputs work and keep their dtype"""
+    n_matrices, n_channels = 5, 4
+    X = get_mats(n_matrices, n_channels, kind)
+    xp = get_namespace(X)
+    dtype = xp.complex64 if kind == "hpd" else xp.float32
+    X = xp.astype(X, dtype)
+    masks = get_masks(n_matrices, n_channels)
+    M = maskedmean_riemann(X, masks, tol=1e-3)
+    assert M.dtype == dtype
+
+    X_nan = xp.asarray(X, copy=True)
+    X_nan[0, 0, :] = xp.nan
+    X_nan[0, :, 0] = xp.nan
+    M = nanmean_riemann(X_nan, tol=1e-3)
+    assert M.dtype == dtype
+
+
 @pytest.mark.parametrize("init", [True, False])
 def test_mean_nan_riemann(init, get_mats, rndstate):
     n_matrices, n_channels = 10, 6

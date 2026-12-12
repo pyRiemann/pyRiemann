@@ -1373,7 +1373,11 @@ def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=100, init=None,
     """
     xp = get_namespace(X)
     n_matrices, n, _ = X.shape
-    sample_weight = check_weights(sample_weight, n_matrices, like=X)
+    # weights in the real precision of X: float64 weights would upcast
+    # numpy results and make torch raise in single precision
+    sample_weight = xp.astype(
+        check_weights(sample_weight, n_matrices, like=X), xp.real(X).dtype
+    )
     if len(masks) != n_matrices:
         raise ValueError(
             f"Masks must be {n_matrices}, one per matrix (Got {len(masks)})"
@@ -1490,7 +1494,9 @@ def nanmean_riemann(X, tol=10e-9, maxiter=100, init=None, sample_weight=None):
     _, n, _ = X.shape
     if init is None:
         # Euclidean NaN-mean can have NaN values or be indefinite
-        init = create_diagonal(nanmean(xp.linalg.diagonal(X), axis=0))
+        init = xp.astype(
+            create_diagonal(nanmean(xp.linalg.diagonal(X), axis=0)), X.dtype
+        )
     else:
         init = check_init(init, n, like=X)
 
