@@ -1453,7 +1453,8 @@ def nanmean_riemann(X, tol=10e-9, maxiter=100, init=None, sample_weight=None):
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
         A SPD/HPD matrix used to initialize the gradient descent.
-        If None, a regularized Euclidean NaN-mean is used.
+        If None, the diagonal matrix of the Euclidean NaN-means of variances
+        is used.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
 
@@ -1469,6 +1470,8 @@ def nanmean_riemann(X, tol=10e-9, maxiter=100, init=None, sample_weight=None):
         Add support for HPD matrices.
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Change default initialization, so that it is always SPD/HPD.
 
     See Also
     --------
@@ -1486,8 +1489,8 @@ def nanmean_riemann(X, tol=10e-9, maxiter=100, init=None, sample_weight=None):
     xp = get_namespace(X)
     _, n, _ = X.shape
     if init is None:
-        eye = xp.eye(n, dtype=X.dtype, device=xpd(X))
-        init = nanmean(X, axis=0) + 1e-6 * eye
+        # Euclidean NaN-mean can have NaN values or be indefinite
+        init = create_diagonal(nanmean(xp.linalg.diagonal(X), axis=0))
     else:
         init = check_init(init, n, like=X)
 

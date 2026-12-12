@@ -856,6 +856,27 @@ def test_mean_nan_riemann(init, get_mats, rndstate):
     assert M.shape == (n_channels, n_channels)
 
 
+@pytest.mark.parametrize(
+    "observed, corr",
+    [
+        ([[0, 1], [1, 2], [0, 2]], [0.9, 0.9, -0.9]),  # indefinite NaN-mean
+        ([[0, 2], [1, 2]], [0.5, 0.5]),  # channels 0 and 1 never co-observed
+    ],
+)
+def test_mean_nan_riemann_default_init(observed, corr, backend):
+    """Default init is SPD, even when the Euclidean NaN-mean is indefinite or
+    has NaN values"""
+    n_channels = 3
+    X = np.full((len(observed), n_channels, n_channels), np.nan)
+    for x, obs, c in zip(X, observed, corr):
+        x[np.ix_(obs, obs)] = [[1, c], [c, 1]]
+    X = to_backend(X, backend)
+
+    with pytest.warns(UserWarning, match="Convergence not reached"):
+        init = nanmean_riemann(X, maxiter=0)
+    assert is_sym_pos_def(init)
+
+
 def test_mean_nan_riemann_errors(get_mats):
     n_matrices, n_channels = 5, 4
     X = get_mats(n_matrices, n_channels, "spd")
