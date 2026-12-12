@@ -176,7 +176,9 @@ v0.13.dev
 
 - Correct :func:`pyriemann.geometry.covariance.cross_spectrum` when ``fmin``
   or ``fmax`` crops the spectrum, where the first and last bins of the band
-  were not doubled like the other bins of the half-spectrum.
+  were not doubled like the other bins of the half-spectrum. The features of
+  :class:`pyriemann.estimation.CrossSpectra` and
+  :class:`pyriemann.estimation.CoSpectra` change at the band edges.
   :pr:`527` by :user:`KainanP`
 
 - Correct example on ensemble of coherence-based classifiers for scikit-learn 1.10,
