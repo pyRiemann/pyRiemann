@@ -107,7 +107,7 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
+def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
     r"""Ando-Li-Mathias (ALM) mean of SPD/HPD matrices.
 
     Ando-Li-Mathias (ALM) mean is a geometric mean computed recursively,
@@ -129,10 +129,11 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
     maxiter : int, default=100
         Maximum number of iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
-        Weights for each matrix. If None, it uses equal weights.
+        Ignored, because no weighted ALM mean is implemented: a warning is
+        raised when weights are not uniform.
 
-        .. deprecated:: 0.13
-            This parameter is deprecated and will be removed in version 0.15.0.
+        .. versionchanged:: 0.13
+            Non-uniform weights are ignored, with a warning.
 
     Returns
     -------
@@ -148,7 +149,7 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
         Correct non-convergence path.
-        Deprecate parameter ``sample_weight``.
+        Ignore parameter ``sample_weight``.
 
     See Also
     --------
@@ -161,14 +162,16 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
         T. Ando, C.-K. Li, and R. Mathias. Linear Algebra and its Applications.
         Volume 385, July 2004, Pages 305-334.
     """
-    if kwargs.get("sample_weight") is not None:
+    xp = get_namespace(X)
+    n_matrices, _, _ = X.shape
+    sample_weight = check_weights(sample_weight, n_matrices, like=X)
+    # estimators pass uniform weights when the user gives none
+    if xp.any(sample_weight != sample_weight[0]):
         warnings.warn(
             "Parameter sample_weight is not supported by mean_alm and is "
             "ignored.",
-            stacklevel=2,
+            stacklevel=3,  # skip the _vectorize_nd wrapper
         )
-    xp = get_namespace(X)
-    n_matrices, _, _ = X.shape
 
     if n_matrices == 1:
         return X[0]
