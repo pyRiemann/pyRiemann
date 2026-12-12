@@ -1,4 +1,5 @@
 from functools import partial
+import warnings
 
 from array_api_compat import array_namespace as get_namespace, device
 import numpy as np
@@ -6,7 +7,8 @@ import pytest
 from scipy.stats import hmean, gmean as gmean_sp
 
 from conftest import to_backend, approx
-from pyriemann.geometry.base import ctranspose, invsqrtm, logm, sqrtm
+from pyriemann.geometry.base import ctranspose, expm, invsqrtm, logm, sqrtm
+from pyriemann.geometry.distance import distance_riemann
 from pyriemann.geometry.geodesic import geodesic_riemann
 from pyriemann.geometry.mean import (
     gmean,
@@ -755,6 +757,84 @@ def test_mean_masked_riemann(init, get_mats, get_masks):
         M5 = maskedmean_riemann(X5, masks, tol=10e-3)
         assert M5.shape == (n_dim5, n_dim4, n_channels, n_channels)
         assert M5[0, 0] == approx(M)
+
+    with pytest.raises(ValueError, match="one per matrix"):
+        maskedmean_riemann(X, masks[1:])
+
+
+def masked_cost(M, X, masks):
+    """Masked cost minimized by maskedmean_riemann, with equal weights"""
+    xp = get_namespace(M)
+    d2 = [
+        distance_riemann(ctranspose(m) @ M @ m, ctranspose(m) @ x @ m) ** 2
+        for x, m in zip(X, [xp.astype(m, M.dtype) for m in masks])
+    ]
+    return float(sum(d2)) / (2 * len(X))
+
+
+@pytest.mark.parametrize("kind, kindV", [("spd", "sym"), ("hpd", "herm")])
+def test_mean_masked_riemann_critical_point(kind, kindV, get_mats, get_masks):
+    """With partial masks, the masked mean is a critical point of the masked
+    cost: its directional derivatives, by finite differences, are null"""
+    n_matrices, n_channels = 10, 4
+    X = get_mats(n_matrices, n_channels, kind)
+    masks = get_masks(n_matrices, n_channels)
+    M = maskedmean_riemann(X, masks)
+
+    h = 1e-5
+    for V in get_mats(3, n_channels, kindV):
+        cost_p = masked_cost(M + h * V, X, masks)
+        cost_m = masked_cost(M - h * V, X, masks)
+        assert (cost_p - cost_m) / (2 * h) == pytest.approx(0, abs=1e-6)
+
+
+@pytest.mark.parametrize("kind, kindV", [("spd", "sym"), ("hpd", "herm")])
+def test_mean_masked_riemann_local_minimum(kind, kindV, get_mats, get_masks):
+    """With partial masks, the masked cost of the masked mean is lower than
+    the one of its neighbors along geodesics"""
+    n_matrices, n_channels = 10, 4
+    X = get_mats(n_matrices, n_channels, kind)
+    masks = get_masks(n_matrices, n_channels)
+    M = maskedmean_riemann(X, masks)
+    cost, M12 = masked_cost(M, X, masks), sqrtm(M)
+
+    for V in get_mats(3, n_channels, kindV):
+        for step in [-1e-3, 1e-3]:
+            Mneigh = M12 @ expm(step * V) @ M12
+            assert cost <= masked_cost(Mneigh, X, masks)
+
+
+def test_mean_masked_riemann_ill_conditioned(rndstate, backend):
+    """Ill-conditioned matrices, of rank 2 plus a small noise, partially
+    observed: iterates must remain SPD, until convergence"""
+    n_matrices, n_channels = 5, 4
+    A = rndstate.randn(n_matrices, n_channels, 2)
+    eye = np.eye(n_channels)
+    X = A @ A.transpose(0, 2, 1) + 1e-1 * eye
+    masks = [
+        eye[:, np.sort(rndstate.choice(n_channels, 3, replace=False))]
+        for _ in range(n_matrices)
+    ]
+    X, eye = to_backend(X, backend), to_backend(eye, backend)
+    masks = [to_backend(m, backend) for m in masks]
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # convergence must be reached
+        M = maskedmean_riemann(X, masks)
+    assert is_sym_pos_def(M)
+    assert masked_cost(M, X, masks) < masked_cost(eye, X, masks)
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_mean_masked_riemann_full_masks(kind, get_mats, get_weights):
+    """With full masks, the masked mean is the Riemannian mean"""
+    n_matrices, n_channels = 5, 3
+    X = get_mats(n_matrices, n_channels, kind)
+    weights = get_weights(n_matrices)
+    masks = list(get_mats(n_matrices, n_channels, "orth"))
+
+    M = maskedmean_riemann(X, masks, sample_weight=weights)
+    assert M == approx(mean_riemann(X, sample_weight=weights))
 
 
 @pytest.mark.parametrize("init", [True, False])
