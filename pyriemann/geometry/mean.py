@@ -276,7 +276,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None):
+def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
     """Cheap mean of SPD/HPD matrices.
 
     Cheap mean is computed as described in [1]_ [2]_.
