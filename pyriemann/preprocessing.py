@@ -33,7 +33,7 @@ class Whitening(TransformerMixin, BaseEstimator):
         * ``{'expl_var': val}``:
           dimension reduction selecting the number of components such that
           the amount of variance that needs to be explained is greater than
-          or equal to the percentage specified by ``val``.
+          the percentage specified by ``val``.
           ``val`` must be a float in (0,1], typically ``0.99``.
         * ``{'max_cond': val}``:
           dimension reduction selecting the number of components such that
@@ -158,7 +158,7 @@ class Whitening(TransformerMixin, BaseEstimator):
                 print("Cumulative explained variance: \n %r"
                       % cum_expl_var)
             self.n_components_ = min(
-                int(np.searchsorted(cum_expl_var, dim_red_val, side="left"))
+                int(np.searchsorted(cum_expl_var, dim_red_val, side="right"))
                 + 1,
                 X.shape[-1],
             )

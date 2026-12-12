@@ -40,7 +40,7 @@ def get_n_components(dim_red, M):
         return min(val, n_channels)
     elif key == "expl_var":
         cum_expl_var = np.cumsum(eigvals) / np.sum(eigvals)
-        return int(np.argmax(cum_expl_var >= val)) + 1
+        return min(int(np.sum(cum_expl_var <= val)) + 1, n_channels)
     elif key == "max_cond":
         return int(np.sum(eigvals[0] / eigvals < val))
 
@@ -225,6 +225,17 @@ def test_whitening_n_components(dim_red, n_comp, metric):
 
     whit = Whitening(dim_red=dim_red, metric=metric).partial_fit(X)
     assert whit.n_components_ == n_comp
+
+
+def test_whitening_expl_var_tie():
+    """Test that, at an exact tie, explained variance must be strictly greater
+    than expl_var, as in scikit-learn PCA.
+
+    Euclidean metric only, where the mean is exact and the tie is kept.
+    """
+    X = np.tile(np.diag([8.0, 4.0, 2.0, 1.0]), (3, 1, 1))
+    whit = Whitening(dim_red={"expl_var": 0.8}).fit(X)
+    assert whit.n_components_ == 3
 
 
 @pytest.mark.parametrize("dim_red", dim_reds)
