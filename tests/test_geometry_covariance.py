@@ -574,6 +574,19 @@ def test_coherence_properties(coh, rndstate, backend):
         assert c[0, 3, foi] == pytest.approx(0.0)
 
 
+@pytest.mark.parametrize("window", [37, 38])
+def test_coherence_lagged_last_bin(window, rndstate, backend):
+    """Lagged coherence leaves out the last bin only when it is Nyquist"""
+    n_channels, n_times = 3, 500
+    X = to_backend(rndstate.randn(n_channels, n_times), backend)
+
+    with pytest.warns(UserWarning):  # not defined for DC bin
+        c, _ = coherence(X, window=window, coh="lagged")
+    with pytest.warns(UserWarning):  # not defined for DC bin
+        c_fs, _ = coherence(X, window=window, fs=window, coh="lagged")
+    assert_array_almost_equal(c, c_fs)
+
+
 @pytest.mark.parametrize(
     "coh", ["ordinary", "instantaneous", "lagged", "imaginary"]
 )

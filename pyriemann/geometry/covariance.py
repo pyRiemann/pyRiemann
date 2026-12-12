@@ -916,7 +916,10 @@ def coherence(X, window=128, overlap=0.75, fmin=None, fmax=None, fs=None,
     # lagged coh not defined for DC and Nyquist bins, because S is real
     if coh == "lagged":
         if freqs is None:
-            f_inds = xp.arange(1, C.shape[-1] - 1, device=dev)
+            # last bin is the Nyquist bin only when window is even
+            n_freqs = C.shape[-1]
+            f_stop = n_freqs - 1 if window % 2 == 0 else n_freqs
+            f_inds = xp.arange(1, f_stop, device=dev)
             warnings.warn("DC and Nyquist bins are not defined for lagged-"
                           "coherence: filled with zeros", stacklevel=2)
         else:

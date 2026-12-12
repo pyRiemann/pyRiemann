@@ -208,6 +208,12 @@ v0.13.dev
   API descriptions were unreadable.
   :pr:`542` by :user:`bkowshik`
 
+- Correct lagged coherence of :func:`pyriemann.geometry.covariance.coherence`
+  when ``fs`` is None and ``window`` is odd, where the last frequency bin was
+  filled with zeros as if it were the Nyquist bin. This also affects
+  :class:`pyriemann.estimation.Coherences` with ``coh="lagged"``.
+  :pr:`549` by :user:`KainanP`
+
 v0.12 (July 2026)
 -----------------
 
