@@ -5,6 +5,7 @@ from array_api_compat import array_namespace as get_namespace
 from ._backend import diag_indices, tril_indices
 from ._check import check_function, check_matrix_pair
 from .base import ctranspose, _eigvalsh, sqrtm, invsqrtm, powm, logm, expm
+from ..optimization.positive_semidefinite import _closest_representative
 
 
 def _check_alpha(alpha, X, axis=(-2, -1)):
@@ -447,10 +448,8 @@ def geodesic_wasserstein(A, B, alpha=0.5):
         Applications, 2020, 41 (1), pp. 171-198.
     """  # noqa
     alpha = _check_alpha(alpha, A)
-    xp = get_namespace(A, B)
     A12, B12 = sqrtm(A, min=0), sqrtm(B, min=0)
-    U, _, Vh = xp.linalg.svd(B12 @ A12)
-    G = (1 - alpha) * A12 + alpha * (B12 @ U @ Vh)
+    G = (1 - alpha) * A12 + alpha * _closest_representative(B12, A12)
     return G @ ctranspose(G)
 
 

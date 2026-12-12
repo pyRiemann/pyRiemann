@@ -191,6 +191,10 @@ v0.13.dev
   :class:`pyriemann.estimation.CrossSpectra` and
   :class:`pyriemann.estimation.CoSpectra` change at the band edges.
   :pr:`527` by :user:`KainanP`
+  
+- Enhance :func:`pyriemann.geometry.mean.mean_wasserstein` adding parameter ``rank`` to
+  compute a fixed-rank Wasserstein mean of SPSD/HPSD matrices.
+  :pr:`526` by :user:`sylvchev`
 
 v0.12 (July 2026)
 -----------------

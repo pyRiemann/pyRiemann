@@ -13,6 +13,10 @@ from .base import ctranspose, sqrtm, invsqrtm, logm, expm, powm, _vectorize_nd
 from .distance import distance_riemann
 from .geodesic import geodesic_riemann, geodesic_thompson
 from .tangentspace import log_map_wasserstein, exp_map_wasserstein
+from ..optimization.positive_semidefinite import (
+    _closest_representative,
+    _fixed_rank_factor,
+)
 
 
 def _mean_riemann_2mats(X, sample_weight):
@@ -79,7 +83,8 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
     n_matrices, n, _ = X.shape
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     if init is None:
-        B = ajd_pham(X, sample_weight=sample_weight)[0]
+        pos = sample_weight > 0  # AJD requires strictly positive weights
+        B = ajd_pham(X[pos], sample_weight=sample_weight[pos])[0]
     else:
         B = check_init(init, n, like=X)
 
@@ -206,9 +211,9 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
     tol : float, default=1e-7
-        Tolerance to stop the gradient descent.
+        Tolerance to stop the outer iteration.
     maxiter : int, default=50
-        Maximum number of iterations.
+        Maximum number of outer iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
 
@@ -255,12 +260,9 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
             not_i = np.mod(np.arange(i, i + n_matrices - 1) + 1, n_matrices)
             Mnew[i] = geodesic_riemann(
                 M[i],
-                mean_bmp(
-                    M[not_i],
-                    sample_weight=sample_weight[not_i],
-                    tol=tol,
-                    maxiter=maxiter,
-                ),
+                # inner means use default tol and maxiter: they converge
+                # cubically, and forwarding tol makes the cost explode
+                mean_bmp(M[not_i], sample_weight=sample_weight[not_i]),
                 alpha=xp.sum(sample_weight[not_i]),
             )
 
@@ -278,7 +280,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None):
+def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
     """Cheap mean of SPD/HPD matrices.
 
     Cheap mean is computed as described in [1]_ [2]_.
@@ -1064,12 +1066,38 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
     return M
 
 
+def _mean_wasserstein_fixed_rank(X, init, rank, tol, maxiter, sample_weight):
+    """Fixed-rank Wasserstein mean."""
+    xp = get_namespace(X)
+
+    # inputs keep all their eigenvalues, only the mean has rank `rank`
+    Yx = _fixed_rank_factor(X, X.shape[-1])
+    Y = _fixed_rank_factor(init, rank)
+    for _ in range(maxiter):
+        Ynew = xp.tensordot(
+            sample_weight, _closest_representative(Yx, Y), axes=([0], [0])
+        )
+        crit = xp.linalg.matrix_norm(Ynew - Y)
+        Y = Ynew
+        if crit <= tol:
+            break
+    else:
+        warnings.warn("Convergence not reached", stacklevel=3)
+
+    return Y @ ctranspose(Y)
+
+
 @_vectorize_nd(n_axes=3)
-def mean_wasserstein(X, tol=10e-9, maxiter=50, init=None, sample_weight=None):
+def mean_wasserstein(
+    X, tol=10e-9, maxiter=50, init=None, sample_weight=None, rank=None
+):
     r"""Mean of SPSD/HPSD matrices according to the Wasserstein metric.
 
     Wasserstein mean [1]_ is implemented as the inductive mean [2]_,
     adapted to the same convergence criterion as the Riemannian mean.
+
+    If ``rank`` is given, a fixed-rank Wasserstein mean of SPSD/HPSD
+    matrices is computed instead [3]_.
 
     Parameters
     ----------
@@ -1082,13 +1110,30 @@ def mean_wasserstein(X, tol=10e-9, maxiter=50, init=None, sample_weight=None):
     init : None | ndarray, shape (n, n), default=None
         A SPD/HPD matrix used to initialize the gradient descent.
         If None the weighted Euclidean mean is used.
+        When ``rank`` is given, a SPSD/HPSD matrix is accepted and is
+        truncated to rank ``rank``.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
+    rank : None | int, default=None
+        If None, the Wasserstein mean is computed.
+        If an integer r, with 1 <= r <= n, a fixed-rank Wasserstein mean is
+        computed: the sum of weighted squared Wasserstein distances to the
+        inputs is minimized over matrices of rank r, inputs being kept
+        untruncated. The mean is parameterized as Y Y^H with Y of size n x r
+        and computed by a Riemannian gradient descent with unit step in the
+        quotient geometry of [3]_, i.e. a fixed point of Procrustes
+        alignments. It can require more iterations than the full-rank mean.
+        For r < n, the problem may have several stationary points: the
+        result depends on ``init``.
+        Unlike the full-rank mean, it can be computed when matrices share a
+        common kernel, as covariance matrices of EEG with average reference.
+
+        .. versionadded:: 0.13
 
     Returns
     -------
     M : ndarray, shape (..., n, n)
-        Wasserstein mean.
+        Wasserstein mean, of rank at most ``rank`` if given.
 
     Notes
     -----
@@ -1099,6 +1144,7 @@ def mean_wasserstein(X, tol=10e-9, maxiter=50, init=None, sample_weight=None):
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
         Ensure mean robust for PSD matrices.
+        Add parameter ``rank`` for fixed-rank mean.
 
     See Also
     --------
@@ -1113,15 +1159,29 @@ def mean_wasserstein(X, tol=10e-9, maxiter=50, init=None, sample_weight=None):
         Bures-Wasserstein Distance
         <https://arxiv.org/abs/2302.14618>`_
         J. Zheng, H. Huang, Y. Yi, Y. Li, S.-C. Lin, ArXiv, 2023
+    .. [3] `Quotient geometry with simple geodesics for the manifold of
+        fixed-rank positive-semidefinite matrices
+        <https://doi.org/10.1137/18M1231389>`_
+        E. Massart, P.-A. Absil. SIAM Journal on Matrix Analysis and
+        Applications, 2020, 41 (1), pp. 171-198
     """
     xp = get_namespace(X)
     n_matrices, n, _ = X.shape
+    if rank is not None and not 1 <= rank <= n:
+        raise ValueError(
+            f"Parameter rank must be in [1, n={n}] (Got {rank})"
+        )
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     if init is None:
         init = mean_euclid(X, sample_weight=sample_weight)
     else:
         init = check_init(init, n, like=X)
     M = init
+
+    if rank is not None:
+        return _mean_wasserstein_fixed_rank(
+            X, M, rank, tol, maxiter, sample_weight
+        )
 
     for _ in range(maxiter):
         X_ts = log_map_wasserstein(X, M)

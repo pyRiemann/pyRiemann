@@ -3,12 +3,17 @@ from numpy.testing import assert_array_almost_equal
 import pytest
 from pytest import approx
 
+from pyriemann.geometry.base import ctranspose
 from pyriemann.geometry.distance import distance
 from pyriemann.optimization.grassmann import (
     _get_rotation_manifold,
     _get_rotation_tangentspace,
     _grad,
     _loss,
+)
+from pyriemann.optimization.positive_semidefinite import (
+    _closest_representative,
+    _fixed_rank_factor,
 )
 
 
@@ -84,3 +89,34 @@ def test_get_rotation_tangentspace(rndstate, expl_var):
 
     assert_array_almost_equal(Q, rotation)
     assert_array_almost_equal(X_source @ Q, X_target)
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_psd_fixed_rank_factor(kind, get_mats):
+    """Test that factor of full rank recovers matrices, and of lower rank
+    keeps their largest eigenvalues"""
+    n_matrices, n_channels, rank = 3, 5, 2
+    X = get_mats(n_matrices, n_channels, kind)
+    Y = _fixed_rank_factor(X, n_channels)
+    assert Y @ ctranspose(Y) == approx(X)
+
+    Y = _fixed_rank_factor(X, rank)
+    assert Y.shape == (n_matrices, n_channels, rank)
+    assert np.linalg.eigvalsh(Y @ ctranspose(Y))[..., -rank:] \
+        == approx(np.linalg.eigvalsh(X)[..., -rank:])
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_psd_closest_representative(kind, get_mats):
+    """Test that closest representative is a factor of the same matrix,
+    closer than any other one"""
+    n_matrices, n_channels = 3, 4
+    Y1 = _fixed_rank_factor(get_mats(n_matrices, n_channels, kind), n_channels)
+    Y2 = _fixed_rank_factor(get_mats(n_matrices, n_channels, kind), n_channels)
+    Q = get_mats(n_matrices, n_channels, "orth")
+    Y = _closest_representative(Y1, Y2)
+    assert Y @ ctranspose(Y) == approx(Y1 @ ctranspose(Y1))
+    assert np.all(
+        np.linalg.norm(Y - Y2, axis=(-2, -1))
+        <= np.linalg.norm(Y1 @ Q - Y2, axis=(-2, -1))
+    )
