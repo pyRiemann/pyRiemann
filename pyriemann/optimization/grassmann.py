@@ -288,8 +288,9 @@ def _get_rotation_tangentspace(X_source, X_target, expl_var):
     expl_var : float
         Dimension reduction applied to the cross product matrix during
         Procrustes analysis.
-        If float in (0,1], percentage of variance that needs to be explained.
-        Else, number of components.
+        If float in (0,1], percentage of variance that needs to be explained,
+        kept as in :class:`pyriemann.preprocessing.Whitening`. Else, number of
+        components, capped at ``n``.
 
     Returns
     -------
@@ -302,6 +303,11 @@ def _get_rotation_tangentspace(X_source, X_target, expl_var):
     .. versionadded:: 0.8
     .. versionchanged:: 0.13
         Correct rotation estimation.
+    .. versionchanged:: 0.13
+        Follow the same convention as
+        :class:`pyriemann.preprocessing.Whitening` for ``expl_var``: the kept
+        cumulative explained variance must be strictly greater than
+        ``expl_var``, which only changes the result at exact ties.
 
     References
     ----------
@@ -319,9 +325,11 @@ def _get_rotation_tangentspace(X_source, X_target, expl_var):
     u, s, vh = np.linalg.svd(C)
 
     if expl_var <= 1:
-        n_comps = np.sum(np.cumsum(s) < expl_var * np.sum(s)) + 1
+        cum_expl_var = np.cumsum(s) / np.sum(s)
+        n_comps = int(np.searchsorted(cum_expl_var, expl_var, side="right")) + 1
     else:
         n_comps = int(expl_var)
+    n_comps = min(n_comps, X_source.shape[1])
 
     u = u[:, :n_comps]
     vh = vh[:n_comps, :]
