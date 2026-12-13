@@ -1304,7 +1304,7 @@ def _get_masks_from_nan(X):
 
 
 @_vectorize_nd(n_axes=3)
-def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=100, init=None,
+def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=1000, init=None,
                        sample_weight=None):
     r"""Masked Riemannian mean of SPD/HPD matrices.
 
@@ -1334,7 +1334,7 @@ def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=100, init=None,
         Tolerance to stop the gradient descent, on the affine-invariant norm
         of the Riemannian gradient, which is invariant to the scale of
         matrices.
-    maxiter : int, default=100
+    maxiter : int, default=1000
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
         A SPD/HPD matrix used to initialize the gradient descent.
@@ -1355,8 +1355,9 @@ def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=100, init=None,
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
-        Correct the gradient, add a backtracking line search, and use a
-        stopping criterion invariant to the scale of matrices.
+        Correct the gradient, add a backtracking line search, use a
+        stopping criterion invariant to the scale of matrices, and change
+        default maxiter from 100 to 1000.
 
     See Also
     --------
@@ -1441,7 +1442,8 @@ def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=100, init=None,
 
 
 @_vectorize_nd(n_axes=3)
-def nanmean_riemann(X, tol=10e-9, maxiter=100, init=None, sample_weight=None):
+def nanmean_riemann(X, tol=10e-9, maxiter=1000, init=None,
+                    sample_weight=None):
     """Riemannian NaN-mean of SPD/HPD matrices.
 
     The Riemannian NaN-mean is the masked Riemannian mean applied to SPD/HPD
@@ -1453,7 +1455,7 @@ def nanmean_riemann(X, tol=10e-9, maxiter=100, init=None, sample_weight=None):
         Set of SPD/HPD matrices, corrupted by symmetric NaN values [1]_.
     tol : float, default=10e-9
         Tolerance to stop the gradient descent.
-    maxiter : int, default=100
+    maxiter : int, default=1000
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
         A SPD/HPD matrix used to initialize the gradient descent.
@@ -1475,7 +1477,8 @@ def nanmean_riemann(X, tol=10e-9, maxiter=100, init=None, sample_weight=None):
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
-        Change default initialization, so that it is always SPD/HPD.
+        Change default initialization, so that it is always SPD/HPD, and
+        default maxiter from 100 to 1000.
 
     See Also
     --------

@@ -208,7 +208,8 @@ v0.13.dev
   remain SPD/HPD and converge to a minimizer with partial masks, with a
   stopping criterion invariant to the scale of matrices.
   Correct the default initialization of :func:`pyriemann.geometry.mean.nanmean_riemann`,
-  which could be indefinite or have NaN values.
+  which could be indefinite or have NaN values. Increase default ``maxiter`` of both
+  functions from 100 to 1000, since gradient descent with partial masks is slow.
   :pr:`XXX` by :user:`sylvchev`
 
 v0.12 (July 2026)
