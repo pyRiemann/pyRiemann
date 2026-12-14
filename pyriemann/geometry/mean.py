@@ -19,6 +19,28 @@ from ..optimization.positive_semidefinite import (
 )
 
 
+def _compute_crit(X1, X2=None, ord="fro"):
+    """Private function computing the stopping criterion of iterative means.
+
+    It returns the norm of ``X1``, divided by the norm of ``X2`` if given.
+    """
+    xp = get_namespace(X1)
+    n1 = xp.linalg.matrix_norm(X1, ord=ord)
+    if X2 is None:
+        return n1
+    else:
+        return n1 / xp.linalg.matrix_norm(X2, ord=ord)
+
+
+def _check_crit(crit):
+    """Private function checking the stopping criterion of iterative means."""
+    if crit not in ("absolute", "relative"):
+        raise ValueError(
+            "Parameter crit must be 'absolute' or 'relative' "
+            f"(Got {crit!r})"
+        )
+
+
 def _mean_riemann_2mats(X, sample_weight):
     """Private function for weighted Riemannian mean of 2 matrices.
 
@@ -599,7 +621,10 @@ def mean_logchol(X, sample_weight=None, **kwargs):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_logdet(X, *, tol=10e-5, maxiter=50, init=None, sample_weight=None):
+def mean_logdet(
+    X, *, tol=10e-5, maxiter=50, init=None, sample_weight=None,
+    crit="absolute",
+):
     r"""Mean of SPD/HPD matrices according to the log-det metric.
 
     Log-det mean is obtained by an iterative procedure where the update is:
@@ -623,6 +648,13 @@ def mean_logdet(X, *, tol=10e-5, maxiter=50, init=None, sample_weight=None):
         If None, the weighted Euclidean mean is used.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
+    crit : {"absolute", "relative"}, default="absolute"
+        Stopping criterion compared to ``tol``: Frobenius norm of the update
+        of the mean between two iterations if "absolute", divided by the
+        Frobenius norm of the previous mean if "relative".
+        Only the relative criterion is invariant to the scale of matrices.
+
+        .. versionadded:: 0.13
 
     Returns
     -------
@@ -638,6 +670,8 @@ def mean_logdet(X, *, tol=10e-5, maxiter=50, init=None, sample_weight=None):
         Add support for HPD matrices.
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Add parameter ``crit``.
 
     See Also
     --------
@@ -651,6 +685,7 @@ def mean_logdet(X, *, tol=10e-5, maxiter=50, init=None, sample_weight=None):
         S. Sra. NeurIPS, 2012
     """  # noqa
     xp = get_namespace(X)
+    _check_crit(crit)
     n_matrices, n, _ = X.shape
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     if init is None:
@@ -664,9 +699,9 @@ def mean_logdet(X, *, tol=10e-5, maxiter=50, init=None, sample_weight=None):
         J = xp.tensordot(sample_weight, X_inv, axes=([0], [0]))
         Mnew = xp.linalg.solve(J, eye_n)
 
-        crit = xp.linalg.matrix_norm(Mnew - M, ord="fro")
+        crit_val = _compute_crit(Mnew - M, M if crit == "relative" else None)
         M = Mnew
-        if crit <= tol:
+        if crit_val <= tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
@@ -828,7 +863,7 @@ def mean_power(X, p, *, sample_weight=None, zeta=10e-10, maxiter=100,
         )
         K = powm(H, -phi) @ K
 
-        crit = xp.linalg.matrix_norm(H - eye_n) / sqrt_n
+        crit = _compute_crit(H - eye_n) / sqrt_n
         if crit <= zeta:
             break
     else:
@@ -977,7 +1012,7 @@ def mean_riemann(X, *, tol=10e-9, maxiter=50, init=None, sample_weight=None):
         )
         M = M12 @ expm(nu * J) @ M12
 
-        crit = xp.linalg.matrix_norm(J, ord="fro")
+        crit = _compute_crit(J)
         h = nu * crit
         if h < tau:
             nu = 0.95 * nu
@@ -993,7 +1028,10 @@ def mean_riemann(X, *, tol=10e-9, maxiter=50, init=None, sample_weight=None):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
+def mean_thompson(
+    X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None,
+    crit="absolute",
+):
     r"""Mean of SPD/HPD matrices according to the Thompson metric.
 
     The Thompson mean of SPD/HPD matrices is the inductive mean described
@@ -1019,6 +1057,13 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
         If None, the weighted Euclidean mean is used.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
+    crit : {"absolute", "relative"}, default="absolute"
+        Stopping criterion compared to ``tol``: Frobenius norm of the update
+        of the mean between two passes if "absolute", divided by the
+        Frobenius norm of the previous mean if "relative".
+        Only the relative criterion is invariant to the scale of matrices.
+
+        .. versionadded:: 0.13
 
     Returns
     -------
@@ -1032,6 +1077,7 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
         Use parameter ``sample_weight``.
+        Add parameter ``crit``.
 
     See Also
     --------
@@ -1046,6 +1092,7 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
         SIAM Journal on Matrix Analysis and Applications, 2024
     """
     xp = get_namespace(X)
+    _check_crit(crit)
     n_matrices, n, _ = X.shape
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     if init is None:
@@ -1060,8 +1107,10 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
             weight_cum += sample_weight[j]
             M = geodesic_thompson(M, X[j], sample_weight[j] / weight_cum)
 
-        crit = xp.linalg.matrix_norm(M - Mold, ord="fro")
-        if crit <= tol:
+        crit_val = _compute_crit(
+            M - Mold, Mold if crit == "relative" else None
+        )
+        if crit_val <= tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
@@ -1069,7 +1118,9 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
     return M
 
 
-def _mean_wasserstein_fixed_rank(X, init, rank, tol, maxiter, sample_weight):
+def _mean_wasserstein_fixed_rank(
+    X, init, rank, tol, maxiter, sample_weight, crit
+):
     """Fixed-rank Wasserstein mean."""
     xp = get_namespace(X)
 
@@ -1080,9 +1131,9 @@ def _mean_wasserstein_fixed_rank(X, init, rank, tol, maxiter, sample_weight):
         Ynew = xp.tensordot(
             sample_weight, _closest_representative(Yx, Y), axes=([0], [0])
         )
-        crit = xp.linalg.matrix_norm(Ynew - Y)
+        crit_val = _compute_crit(Ynew - Y, Y if crit == "relative" else None)
         Y = Ynew
-        if crit <= tol:
+        if crit_val <= tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=3)
@@ -1092,7 +1143,8 @@ def _mean_wasserstein_fixed_rank(X, init, rank, tol, maxiter, sample_weight):
 
 @_vectorize_nd(n_axes=3)
 def mean_wasserstein(
-    X, tol=10e-9, maxiter=50, init=None, sample_weight=None, rank=None
+    X, tol=10e-9, maxiter=50, init=None, sample_weight=None, rank=None,
+    crit="absolute",
 ):
     r"""Mean of SPSD/HPSD matrices according to the Wasserstein metric.
 
@@ -1132,6 +1184,15 @@ def mean_wasserstein(
         common kernel, as covariance matrices of EEG with average reference.
 
         .. versionadded:: 0.13
+    crit : {"absolute", "relative"}, default="absolute"
+        Stopping criterion compared to ``tol``: Frobenius norm of the step,
+        ie the weighted mean of logarithmic maps at the current mean, if
+        "absolute", divided by the Frobenius norm of the current mean if
+        "relative". If ``rank`` is given, the step is the update of the
+        factor Y, divided by the Frobenius norm of Y if "relative".
+        Only the relative criterion is invariant to the scale of matrices.
+
+        .. versionadded:: 0.13
 
     Returns
     -------
@@ -1148,6 +1209,7 @@ def mean_wasserstein(
     .. versionchanged:: 0.13
         Ensure mean robust for PSD matrices.
         Add parameter ``rank`` for fixed-rank mean.
+        Add parameter ``crit``.
 
     See Also
     --------
@@ -1174,6 +1236,7 @@ def mean_wasserstein(
         raise ValueError(
             f"Parameter rank must be in [1, n={n}] (Got {rank})"
         )
+    _check_crit(crit)
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     if init is None:
         init = mean_euclid(X, sample_weight=sample_weight)
@@ -1183,15 +1246,15 @@ def mean_wasserstein(
 
     if rank is not None:
         return _mean_wasserstein_fixed_rank(
-            X, M, rank, tol, maxiter, sample_weight
+            X, M, rank, tol, maxiter, sample_weight, crit
         )
 
     for _ in range(maxiter):
         X_ts = log_map_wasserstein(X, M)
         J = xp.tensordot(sample_weight, X_ts, axes=([0], [0]))
+        crit_val = _compute_crit(J, M if crit == "relative" else None)
         M = exp_map_wasserstein(J, M)
-        crit = xp.linalg.matrix_norm(J)
-        if crit <= tol:
+        if crit_val <= tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
@@ -1384,7 +1447,7 @@ def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=100, init=None,
         M12, Mm12 = sqrtm(M), invsqrtm(M)
         M = M12 @ expm(Mm12 @ (nu * J) @ Mm12) @ M12
 
-        crit = xp.linalg.matrix_norm(J, ord="fro")
+        crit = _compute_crit(J)
         h = nu * crit
         if h < tau:
             nu = 0.95 * nu

@@ -204,6 +204,12 @@ v0.13.dev
   compute a fixed-rank Wasserstein mean of SPSD/HPSD matrices.
   :pr:`526` by :user:`sylvchev`
 
+- Enhance :func:`pyriemann.geometry.mean.mean_logdet`,
+  :func:`pyriemann.geometry.mean.mean_thompson` and
+  :func:`pyriemann.geometry.mean.mean_wasserstein` adding parameter ``crit``
+  to select a relative stopping criterion, invariant to the scale of matrices.
+  :pr:`537` by :user:`sylvchev`
+
 v0.12 (July 2026)
 -----------------
 
