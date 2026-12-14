@@ -205,16 +205,16 @@ def test_exp_log_properties(get_mats, kind):
 
     # C @ expm(X) @ inv(C) = expm(C @ X @ inv(C))
     assert_array_almost_equal(
-       C @ np.linalg.solve(C, expm(X).T).T,
+        C @ np.linalg.solve(C, expm(X).T).T,
         expm_gen(C @ np.linalg.solve(C, X.T).T),
-        decimal=6
+        decimal=6,
     )
 
     # C @ logm(X) @ inv(C) = logm(C @ X @ inv(C))
     assert_array_almost_equal(
         C @ np.linalg.solve(C, logm(X).T).T,
         logm_gen(C @ np.linalg.solve(C, X.T).T),
-        decimal=6
+        decimal=6,
     )
 
 
