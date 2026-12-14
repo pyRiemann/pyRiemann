@@ -310,3 +310,19 @@ def test_directional_derivative_properties(kind, ddfun, get_mats, rndstate):
         assert_array_almost_equal(Xdd, math.e * X)
     elif ddfun is ddlogm:
         assert_array_almost_equal(Xdd, X)
+
+
+@pytest.mark.parametrize(
+    "kindX, kindC, kindU",
+    [("sym", "spd", "orth"), ("herm", "hpd", "unit")]
+)
+def test_directional_derivative_ddlogm(kindX, kindC, kindU, get_mats):
+    n_matrices = 6
+    X = get_mats(n_matrices, n_channels, kindX)
+    Cref = get_mats(1, n_channels, kindC)[0]
+    Xdd = ddlogm(X, Cref)
+
+    # invariance under rotation
+    U = get_mats(1, n_channels, kindU)[0]
+    Uh = U.conj().T
+    assert ddlogm(U @ X @ Uh, U @ Cref @ Uh) == approx(U @ Xdd @ Uh)
