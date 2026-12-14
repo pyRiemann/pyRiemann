@@ -338,22 +338,27 @@ def test_distance_poweuclid_squared_known():
     assert distance_poweuclid(A, B, 2, squared=True) == approx(4.5)
 
 
+@pytest.mark.numpy_only
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 def test_distance_riemann_implementations(kind, get_mats):
+    from scipy.linalg import logm as logm_gen
     n_channels = 6
     A, B = get_mats(2, n_channels, kind)
-    xp = get_namespace(A)
     d = distance_riemann(A, B)
 
     # Eq(6.13) in [Bhatia2007]
     Bm12 = invsqrtm(B)
-    d1 = xp.linalg.norm(logm(Bm12 @ A @ Bm12), ord="fro")
+    d1 = np.linalg.norm(logm(Bm12 @ A @ Bm12), ord="fro")
     assert d1 == approx(d)
 
     # Eq(2.9) in [Moakher2005]: middle part is incorrect
     # https://math.stackexchange.com/a/4137208
-    d2 = xp.linalg.norm(logm(xp.linalg.solve(A, B)), ord="fro")
-    assert not d2 == d
+    logAB = logm_gen(np.linalg.solve(A, B))
+    d2 = np.linalg.norm(logAB, ord="fro")
+    assert d2 != approx(d)
+
+    d3 = np.sqrt(np.real(np.trace(logAB @ logAB)))
+    assert d3 == approx(d)
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])

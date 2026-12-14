@@ -195,6 +195,29 @@ def test_funm_properties(get_mats, kind):
     )
 
 
+@pytest.mark.numpy_only
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_exp_log_properties(get_mats, kind):
+    from scipy.linalg import expm as expm_gen, logm as logm_gen
+    n_matrices, n_dim = 9, 4
+    X = get_mats(n_matrices, n_dim, kind)
+    C = get_mats(1, n_dim, kind)[0]
+
+    # C @ expm(X) @ inv(C) = expm(C @ X @ inv(C))
+    assert_array_almost_equal(
+       C @ np.linalg.solve(C, expm(X).T).T,
+        expm_gen(C @ np.linalg.solve(C, X.T).T),
+        decimal=6
+    )
+
+    # C @ logm(X) @ inv(C) = logm(C @ X @ inv(C))
+    assert_array_almost_equal(
+        C @ np.linalg.solve(C, logm(X).T).T,
+        logm_gen(C @ np.linalg.solve(C, X.T).T),
+        decimal=6
+    )
+
+
 def test_nearest_sym_pos_def(get_mats):
     n_matrices = 3
     X = get_mats(n_matrices, n_channels, "spd")
