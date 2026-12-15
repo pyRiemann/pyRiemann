@@ -204,6 +204,9 @@ v0.13.dev
   compute a fixed-rank Wasserstein mean of SPSD/HPSD matrices.
   :pr:`526` by :user:`sylvchev`
 
+- Fix unreadable text in dark mode in the documentation.
+  :pr:`542` by :user:`bkowshik`
+
 v0.12 (July 2026)
 -----------------
 
