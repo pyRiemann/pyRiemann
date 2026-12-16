@@ -28,6 +28,22 @@ def _mean_riemann_2mats(X, sample_weight):
     return geodesic_riemann(X[0], X[1], alpha=sample_weight[1])
 
 
+def _spread(M):
+    """Private function for the stopping criterion of the recursive means.
+
+    Largest distance of the iterates to their mean, which the means return,
+    relative to the norm of this mean, in spectral norm. It checks all the
+    iterates, not the first one only, which stops moving after one
+    iteration of mean_bmp when its weight is zero.
+    """
+    xp = get_namespace(M)
+    M_mean = xp.mean(M, axis=0)
+    return (
+        xp.max(xp.linalg.matrix_norm(M - M_mean, ord=2))
+        / xp.linalg.matrix_norm(M_mean, ord=2)
+    )
+
+
 @_vectorize_nd(n_axes=3)
 def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
     """AJD-based log-Euclidean (ALE) mean of SPD/HPD matrices.
@@ -129,7 +145,8 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
     tol : float, default=1e-14
-        Tolerance to stop the gradient descent.
+        Tolerance to stop the iterations, on the largest distance of the
+        iterates to their mean, relative to the norm of the mean.
     maxiter : int, default=100
         Maximum number of iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
@@ -153,6 +170,7 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
     .. versionchanged:: 0.13
         Correct non-convergence path.
         Deprecate parameter ``sample_weight``.
+        Stop when all the iterates are close to their mean.
 
     See Also
     --------
@@ -187,10 +205,7 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, **kwargs):
             not_i = np.mod(np.arange(i, i + n_matrices - 1) + 1, n_matrices)
             Mnew[i] = mean_alm(M[not_i], tol=tol, maxiter=maxiter)
 
-        crit = (
-            xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
-            / xp.linalg.matrix_norm(M[0], ord=2)
-        )
+        crit = _spread(Mnew)
         M = Mnew
         if crit < tol:
             break
@@ -211,7 +226,8 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
     tol : float, default=1e-7
-        Tolerance to stop the outer iteration.
+        Tolerance to stop the outer iterations, on the largest distance of
+        the iterates to their mean, relative to the norm of the mean.
     maxiter : int, default=50
         Maximum number of outer iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
@@ -228,6 +244,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     .. versionchanged:: 0.13
         Correct non-convergence path.
         Correct weighted mean.
+        Stop when all the iterates are close to their mean.
 
     See Also
     --------
@@ -266,11 +283,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
                 alpha=xp.sum(sample_weight[not_i]),
             )
 
-        # all iterates: with a zero weight, M[0] can be fixed from the start
-        crit = xp.max(
-            xp.linalg.matrix_norm(Mnew - M, ord=2)
-            / xp.linalg.matrix_norm(M, ord=2)
-        )
+        crit = _spread(Mnew)
         M = Mnew
         if crit < tol:
             break
@@ -291,7 +304,8 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
     tol : float, default=1e-7
-        Tolerance to stop the gradient descent.
+        Tolerance to stop the iterations, on the largest distance of the
+        iterates to their mean, relative to the norm of the mean.
     maxiter : int, default=50
         Maximum number of iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
@@ -310,6 +324,7 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
     .. versionchanged:: 0.13
         Correct non-convergence path.
         Add parameter ``sample_weight``.
+        Stop when all the iterates are close to their mean.
 
     See Also
     --------
@@ -345,10 +360,7 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
                 sample_weight=sample_weight,
             ) @ M12[i]
 
-        crit = (
-            xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
-            / xp.linalg.matrix_norm(M[0], ord=2)
-        )
+        crit = _spread(Mnew)
         M = Mnew
         if crit < tol:
             break
