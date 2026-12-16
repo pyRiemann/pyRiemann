@@ -202,18 +202,19 @@ def test_exp_log_properties(get_mats, kind):
     n_matrices, n_dim = 9, 4
     X = get_mats(n_matrices, n_dim, kind)
     C = get_mats(1, n_dim, kind)[0]
+    Cinv = np.linalg.inv(C)
 
     # C @ expm(X) @ inv(C) = expm(C @ X @ inv(C))
     assert_array_almost_equal(
-        C @ np.linalg.solve(C, expm(X).T).T,
-        expm_gen(C @ np.linalg.solve(C, X.T).T),
+        C @ expm(X) @ Cinv,
+        expm_gen(C @ X @ Cinv),
         decimal=6,
     )
 
     # C @ logm(X) @ inv(C) = logm(C @ X @ inv(C))
     assert_array_almost_equal(
-        C @ np.linalg.solve(C, logm(X).T).T,
-        logm_gen(C @ np.linalg.solve(C, X.T).T),
+        C @ logm(X) @ Cinv,
+        logm_gen(C @ X @ Cinv),
         decimal=6,
     )
 
@@ -311,18 +312,7 @@ def test_directional_derivative_properties(kind, ddfun, get_mats, rndstate):
     elif ddfun is ddlogm:
         assert_array_almost_equal(Xdd, X)
 
-
-@pytest.mark.parametrize(
-    "kindX, kindC, kindU",
-    [("sym", "spd", "orth"), ("herm", "hpd", "unit")]
-)
-def test_directional_derivative_ddlogm(kindX, kindC, kindU, get_mats):
-    n_matrices = 6
-    X = get_mats(n_matrices, n_channels, kindX)
-    Cref = get_mats(1, n_channels, kindC)[0]
-    Xdd = ddlogm(X, Cref)
-
     # invariance under rotation
-    U = get_mats(1, n_channels, kindU)[0]
+    U = get_mats(1, n_channels, "orth" if kind == "spd" else "unit")[0]
     Uh = U.conj().T
-    assert ddlogm(U @ X @ Uh, U @ Cref @ Uh) == approx(U @ Xdd @ Uh)
+    assert ddfun(U @ Y @ Uh, U @ Cref @ Uh) == approx(U @ Ydd @ Uh)
