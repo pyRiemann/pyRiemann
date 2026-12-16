@@ -165,6 +165,13 @@ v0.13.dev
   :func:`pyriemann.geometry.base.sqrtm`.
   :pr:`521` by :user:`sylvchev`
 
+- Correct :class:`pyriemann.preprocessing.Whitening` with ``dim_red={"expl_var": val}``,
+  which could set ``n_components_`` to ``n_channels + 1``, for instance with ``val=1``,
+  ``partial_fit()`` on an unfitted instance, which ignored ``dim_red`` and computed
+  filters different from ``fit()``, and ``partial_fit()`` after ``fit()`` with
+  ``dim_red=None``, which switched to filters different from those of ``fit()``.
+  :pr:`509` by :user:`qbarthelemy`
+
 - Correct :func:`pyriemann.geometry.geodesic.geodesic_wasserstein` for
   rank-deficient SPSD/HPSD matrices.
   :pr:`524` by :user:`sylvchev`
@@ -179,10 +186,11 @@ v0.13.dev
   ``intercept_scaling``, unused by solver ``saga``.
   :pr:`531` by :user:`sylvchev`
 
-- Deprecate parameter ``sample_weight`` in :func:`pyriemann.geometry.mean.mean_alm`,
+- Ignore parameter ``sample_weight`` in :func:`pyriemann.geometry.mean.mean_alm`, with a warning when weights are not uniform,
   use ``sample_weight`` in AJD initialization of :func:`pyriemann.geometry.mean.mean_ale`,
-  correct weighted version of :func:`pyriemann.geometry.mean.mean_bmp`, and
-  add parameter ``sample_weight`` in :func:`pyriemann.geometry.mean.mean_cheap`.
+  correct weighted version of :func:`pyriemann.geometry.mean.mean_bmp`,
+  correct :func:`pyriemann.geometry.mean.mean_cheap`, whose results change even without weights, and add its parameter ``sample_weight``,
+  and raise a ``ValueError`` when sample weights sum up to zero.
   :pr:`529` by :user:`qbarthelemy`
 
 - Correct :func:`pyriemann.geometry.covariance.cross_spectrum` when ``fmin``
