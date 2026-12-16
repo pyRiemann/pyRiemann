@@ -787,8 +787,8 @@ def mean_power(X, p, *, sample_weight=None, zeta=10e-10, maxiter=100,
     .. [2] `Fixed Point Algorithms for Estimating Power Means of Positive
         Definite Matrices
         <https://hal.archives-ouvertes.fr/hal-01500514>`_
-        M. Congedo, A. Barachant, and R. Bhatia. IEEE Transactions on Signal
-        Processing, Volume 65, Issue 9, pp.2211-2220, May 2017
+        M. Congedo, A. Barachant, and E. Kharati Koopaei. IEEE Transactions
+        on Signal Processing, Volume 65, Issue 9, pp.2211-2220, May 2017
     """
     xp = get_namespace(X)
     if not isinstance(p, (int, float)):
