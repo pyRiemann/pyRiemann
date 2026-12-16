@@ -199,10 +199,17 @@ v0.13.dev
   :class:`pyriemann.estimation.CrossSpectra` and
   :class:`pyriemann.estimation.CoSpectra` change at the band edges.
   :pr:`527` by :user:`KainanP`
-  
+
 - Enhance :func:`pyriemann.geometry.mean.mean_wasserstein` adding parameter ``rank`` to
   compute a fixed-rank Wasserstein mean of SPSD/HPSD matrices.
   :pr:`526` by :user:`sylvchev`
+
+- Return Hermitian matrices from :func:`pyriemann.geometry.mean.mean_harmonic`,
+  :func:`pyriemann.geometry.mean.mean_logdet` and :func:`pyriemann.geometry.mean.mean_power`
+  with ``p > 0``. Their inverses, computed with ``solve``, had an antisymmetric part
+  growing with the condition number, which biased the functions reading one triangle
+  of their inputs, such as :func:`pyriemann.geometry.distance.distance_riemann`.
+  :pr:`XXX` by :user:`sylvchev`
 
 v0.12 (July 2026)
 -----------------

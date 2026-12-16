@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.stats import hmean, gmean as gmean_sp
 
-from conftest import to_backend, approx
+from conftest import to_backend, approx, assert_array_equal
 from pyriemann.geometry.base import ctranspose, invsqrtm, logm, sqrtm
 from pyriemann.geometry.geodesic import geodesic_riemann
 from pyriemann.geometry.mean import (
@@ -205,6 +205,22 @@ def test_mean_convergence_path(mean, get_mats):
     n_matrices, n_channels = 3, 2
     X = get_mats(n_matrices, n_channels, "spd")
     assert mean(X, tol=0) == approx(mean(X))
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+@pytest.mark.parametrize(
+    "mean", [
+        mean_harmonic,
+        mean_logdet,
+        pytest.param(partial(mean_power, p=0.5), id="mean_power"),
+    ]
+)
+def test_mean_hermitian(kind, mean, get_mats):
+    """Means computed with solve return Hermitian matrices"""
+    n_matrices, n_channels = 5, 4
+    X = get_mats(n_matrices, n_channels, kind)
+    M = mean(X)
+    assert_array_equal(M, ctranspose(M))
 
 
 @pytest.mark.parametrize("params", [{"maxiter": 1}, {"tol": 0, "maxiter": 3}])
