@@ -114,15 +114,38 @@ def test_maps_log_exp(kind, log_map_, exp_map_, get_mats):
     assert exp_map_(log_map_(X, C), C) == approx(X)
 
 
+@pytest.mark.parametrize("n_dim1, n_dim2", [(4, 5), (5, 4)])
+@pytest.mark.parametrize("kind", ["real", "comp"])
+def test_map_euclid(n_dim1, n_dim2, kind, get_mats):
+    """Euclidean map for non-square matrices"""
+    n_matrices = 7
+    mats = get_mats(n_matrices, [n_dim1, n_dim2], kind)
+    X, C = mats[:n_matrices - 1], mats[-1]
+    assert exp_map_euclid(log_map_euclid(X, C), C) == approx(X)
+
+
+@pytest.mark.numpy_only
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_map_riemann(kind, get_mats):
+    """Test equivalence with non-symmetric formula of Riemannian map"""
+    from scipy.linalg import logm as logm_gen
+    n_matrices, n_channels = 4, 3
+    X = get_mats(n_matrices, n_channels, kind)
+    C = get_mats(1, n_channels, kind)[0]
+    T = log_map_riemann(X, C, C12=True)
+    assert C @ logm_gen(np.linalg.solve(C, X)) == approx(T)
+    assert logm_gen(X @ np.linalg.inv(C)) @ C == approx(T)
+
+
 @pytest.mark.numpy_only
 def test_map_wasserstein_implementation(get_mats):
     """Wasserstein map with sqrtm applied to non-symmetric products"""
+    from scipy.linalg import sqrtm as sqrtm_gen
     n_matrices, n_channels = 10, 5
     X = get_mats(n_matrices, n_channels, "spd")
     C = get_mats(1, n_channels, "spd")[0]
     T1 = log_map_wasserstein(X, C)
-    from scipy.linalg import sqrtm
-    T2 = sqrtm(X @ C) + sqrtm(C @ X) - 2 * C
+    T2 = sqrtm_gen(X @ C) + sqrtm_gen(C @ X) - 2 * C
     assert T1 == approx(T2)
 
 
@@ -132,16 +155,6 @@ def test_map_wasserstein_rank_deficient(kindX, kindC, get_mats):
     X = get_mats(n_matrices, n_channels, kindX)
     C = get_mats(1, n_channels, kindC)[0]
     assert exp_map_wasserstein(log_map_wasserstein(X, C), C) == approx(X)
-
-
-@pytest.mark.parametrize("n_dim1, n_dim2", [(4, 5), (5, 4)])
-@pytest.mark.parametrize("kind", ["real", "comp"])
-def test_map_euclid(n_dim1, n_dim2, kind, get_mats):
-    """Euclidean map for non-square matrices"""
-    n_matrices = 7
-    mats = get_mats(n_matrices, [n_dim1, n_dim2], kind)
-    X, C = mats[:n_matrices - 1], mats[-1]
-    assert exp_map_euclid(log_map_euclid(X, C), C) == approx(X)
 
 
 @pytest.mark.parametrize("kind", ["sym", "herm"])

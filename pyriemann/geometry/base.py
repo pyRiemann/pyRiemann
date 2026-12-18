@@ -368,7 +368,7 @@ def sqrtm(C, min=None):
 def nearest_sym_pos_def(X, reg=1e-6):
     """Find the nearest SPD matrices.
 
-    A NumPy port of John D'Errico's ``nearestSPD`` MATLAB code [1]_,
+    A Python port of John D'Errico's ``nearestSPD`` MATLAB code [1]_,
     which credits [2]_.
 
     Parameters
