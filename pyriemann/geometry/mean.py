@@ -32,15 +32,15 @@ def _spread(M):
     """Private function for the stopping criterion of the recursive means.
 
     Largest distance of the iterates to their mean, which the means return,
-    relative to the norm of this mean, in spectral norm. It checks all the
+    relative to the norm of this mean, in Frobenius norm. It checks all the
     iterates, not the first one only, which stops moving after one
     iteration of mean_bmp when its weight is zero.
     """
     xp = get_namespace(M)
     M_mean = xp.mean(M, axis=0)
     return (
-        xp.max(xp.linalg.matrix_norm(M - M_mean, ord=2))
-        / xp.linalg.matrix_norm(M_mean, ord=2)
+        xp.max(xp.linalg.matrix_norm(M - M_mean, ord="fro"))
+        / xp.linalg.matrix_norm(M_mean, ord="fro")
     )
 
 
@@ -146,7 +146,8 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
         Set of SPD/HPD matrices.
     tol : float, default=1e-14
         Tolerance to stop the iterations, on the largest distance of the
-        iterates to their mean, relative to the norm of the mean.
+        iterates to their mean, relative to the norm of the mean, in
+        Frobenius norm.
     maxiter : int, default=100
         Maximum number of iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
@@ -230,7 +231,8 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
         Set of SPD/HPD matrices.
     tol : float, default=1e-7
         Tolerance to stop the outer iterations, on the largest distance of
-        the iterates to their mean, relative to the norm of the mean.
+        the iterates to their mean, relative to the norm of the mean, in
+        Frobenius norm.
     maxiter : int, default=50
         Maximum number of outer iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
@@ -308,7 +310,8 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
         Set of SPD/HPD matrices.
     tol : float, default=1e-7
         Tolerance to stop the iterations, on the largest distance of the
-        iterates to their mean, relative to the norm of the mean.
+        iterates to their mean, relative to the norm of the mean, in
+        Frobenius norm.
     maxiter : int, default=50
         Maximum number of iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None

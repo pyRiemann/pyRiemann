@@ -513,7 +513,10 @@ def test_mean_weight_zero_first(kind, mean, rndstate, backend):
 
     M1 = to_numpy(mean(X[1:], sample_weight=weights[1:], tol=1e-12))
     M2 = to_numpy(mean(X, sample_weight=weights, tol=tol))
-    assert np.linalg.norm(M2 - M1, ord=2) < tol * np.linalg.norm(M1, ord=2)
+    assert (
+        np.linalg.norm(M2 - M1, ord="fro")
+        < tol * np.linalg.norm(M1, ord="fro")
+    )
 
 
 @pytest.mark.numpy_only
