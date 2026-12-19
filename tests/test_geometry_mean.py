@@ -281,6 +281,19 @@ def test_mean_crit_step_ill_conditioned(mean, rndstate):
         mean(X)
 
 
+def test_mean_logdet_singular_init(get_mats):
+    """A singular init gives an infinite first step length, see #537"""
+    n_channels = 4
+    X = get_mats(5, n_channels, "spd")
+    xp = get_namespace(X)
+    init = xp.eye(n_channels, dtype=X.dtype, device=device(X))
+    init[-1, -1] = 0
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # log(0)
+        M = mean_logdet(X, init=init)
+    assert M == approx(mean_logdet(X))
+
+
 @pytest.mark.parametrize("mean", means_crit)
 def test_mean_crit_error(mean, get_mats):
     X = get_mats(3, 2, "spd")

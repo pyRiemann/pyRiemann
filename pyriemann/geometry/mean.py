@@ -50,8 +50,9 @@ def _compute_crit_update(Mnew, M, crit):
     """
     if crit == "step":
         # iterates can be slightly non-Hermitian, see #545, and Cholesky
-        # factorization in distance_riemann reads only one triangle
-        return distance_riemann(_symmetrize(Mnew), _symmetrize(M))
+        # factorization in distance_riemann reads only one triangle, of its
+        # second argument: Mnew, as M can be a singular init
+        return distance_riemann(_symmetrize(M), _symmetrize(Mnew))
     return _compute_crit(Mnew - M, M if crit == "relative" else None)
 
 
