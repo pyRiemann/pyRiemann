@@ -1161,8 +1161,8 @@ def _mean_wasserstein_fixed_rank(
 
 @_vectorize_nd(n_axes=3)
 def mean_wasserstein(
-    X, tol=10e-9, maxiter=50, init=None, sample_weight=None, rank=None,
-    crit="absolute",
+    X, tol=1e-8, maxiter=500, init=None, sample_weight=None, rank=None,
+    crit="step",
 ):
     r"""Mean of SPSD/HPSD matrices according to the Wasserstein metric.
 
@@ -1176,9 +1176,9 @@ def mean_wasserstein(
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPSD/HPSD matrices.
-    tol : float, default=10e-9
+    tol : float, default=1e-8
         Tolerance to stop the gradient descent.
-    maxiter : int, default=50
+    maxiter : int, default=500
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
         A SPD/HPD matrix used to initialize the gradient descent.
@@ -1204,7 +1204,7 @@ def mean_wasserstein(
         covariance matrices of EEG with average reference.
 
         .. versionadded:: 0.13
-    crit : {"absolute", "relative", "step"}, default="absolute"
+    crit : {"absolute", "relative", "step"}, default="step"
         Stopping criterion compared to ``tol``: Frobenius norm of the update
         of the factor Y between two iterations if "absolute", divided by the
         Frobenius norm of Y if "relative". If "step", affine-invariant
@@ -1230,8 +1230,9 @@ def mean_wasserstein(
     .. versionchanged:: 0.13
         Ensure mean robust for PSD matrices.
         Add parameter ``rank`` for fixed-rank mean.
-        Add parameter ``crit``.
+        Add parameter ``crit``, ``"step"`` by default.
         Compute the full-rank mean as the fixed-rank mean of rank n.
+        Change default value of ``maxiter``.
 
     See Also
     --------
