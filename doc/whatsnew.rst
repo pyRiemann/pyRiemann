@@ -204,6 +204,10 @@ v0.13.dev
   ``dim_red=None``, which switched to filters different from those of ``fit()``.
   :pr:`509` by :user:`qbarthelemy`
 
+- Correct colors of the documentation in dark mode, where code blocks and
+  API descriptions were unreadable.
+  :pr:`542` by :user:`bkowshik`
+
 v0.12 (July 2026)
 -----------------
 
