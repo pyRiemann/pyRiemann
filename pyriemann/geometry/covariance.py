@@ -746,6 +746,11 @@ def cross_spectrum(X, window=128, overlap=0.75, fmin=None, fmax=None, fs=None):
     # FFT: (..., n_channels, n_windows, n_freqs)
     fdata = xp.fft.rfft(Xs * win, n=window)
 
+    # bins to double to respect Parseval's theorem with the half-spectrum:
+    # all bins except DC bin (always), and Nyquist bin (when window is even)
+    bins = xp.arange(n_freqs, device=dev)
+    double = (bins > 0) & (2 * bins < window)
+
     # adjust frequency range to specified range
     if fs is not None:
         if fmin is None:
@@ -760,6 +765,7 @@ def cross_spectrum(X, window=128, overlap=0.75, fmin=None, fmax=None, fs=None):
             * float(fs / window)
         fix = (f >= fmin) & (f <= fmax)
         fdata = fdata[..., fix]
+        double = double[fix]
         freqs = f[fix]
     else:
         if fmin is not None:
@@ -776,11 +782,7 @@ def cross_spectrum(X, window=128, overlap=0.75, fmin=None, fmax=None, fs=None):
     S /= n_windows * xp.linalg.vector_norm(win)**2
 
     # normalization to respect Parseval's theorem with the half-spectrum
-    # excepted DC bin (always), and Nyquist bin (when window is even)
-    if window % 2:
-        S[..., 1:] *= 2
-    else:
-        S[..., 1:-1] *= 2
+    S[..., double] *= 2
 
     return S, freqs
 

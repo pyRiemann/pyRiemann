@@ -372,6 +372,41 @@ def test_cross_spectrum_scipy_cross(rndstate):
     assert_array_almost_equal(cross_pr, cross_sp, 6)
 
 
+@pytest.mark.parametrize("window", [64, 65])
+@pytest.mark.parametrize("fmin, fmax", [(0, 64), (0, 20), (8, 30), (1, 64)])
+def test_cross_spectrum_scipy_band(rndstate, window, fmin, fmax):
+    """Test equivalence between pyriemann and scipy on a frequency band"""
+    n_times = 1000
+    X = rndstate.randn(2, n_times)
+    fs, overlap = 128, 0.75
+
+    cross_pr, freqs_pr = cross_spectrum(
+        X,
+        fs=fs,
+        window=window,
+        overlap=overlap,
+        fmin=fmin,
+        fmax=fmax,
+    )
+
+    freqs_sp, cross_sp = csd(
+        X[0],
+        X[1],
+        fs=fs,
+        nperseg=window,
+        noverlap=window - int((1 - overlap) * window),
+        window=np.hanning(window),
+        detrend=False,
+        scaling="density",
+    )
+    band = (freqs_sp >= fmin) & (freqs_sp <= fmax)
+
+    # compare frequencies
+    assert_array_almost_equal(freqs_pr, freqs_sp[band], 6)
+    # compare cross-spectra, scipy density being divided by fs
+    assert_array_almost_equal(cross_pr[0, 1], fs * cross_sp[band], 6)
+
+
 def test_cross_spectrum_broadcasting(rndstate):
     n_dim4, n_matrices, n_channels, n_times = 4, 6, 3, 1000
     X = rndstate.randn(n_dim4, n_matrices, n_channels, n_times)
