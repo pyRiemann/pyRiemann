@@ -3,7 +3,7 @@
 import warnings
 
 from array_api_compat import array_namespace as get_namespace, device as xpd
-from array_api_extra import create_diagonal, nan_to_num
+from array_api_extra import nan_to_num
 import numpy as np
 
 from ._backend import diag_indices, nanmean, tril_indices
@@ -59,7 +59,7 @@ def _mean_riemann_2mats(X, sample_weight):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
+def mean_ale(X, *, tol=1e-8, maxiter=100, sample_weight=None, init=None):
     """AJD-based log-Euclidean (ALE) mean of SPD/HPD matrices.
 
     Approximate joint diagonalization (AJD) based log-Euclidean (ALE) mean of
@@ -69,9 +69,10 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
-    tol : float, default=10e-7
-        Tolerance to stop the gradient descent.
-    maxiter : int, default=50
+    tol : float, default=1e-8
+        Tolerance to stop the gradient descent, on the affine-invariant
+        distance between two successive estimates of the mean.
+    maxiter : int, default=100
         Maximum number of iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
@@ -97,6 +98,8 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
         Use ``sample_weight`` in AJD initialization.
+        Stop on the distance between two successive estimates of the mean,
+        and change default values of ``tol`` and ``maxiter``.
 
     See Also
     --------
@@ -119,24 +122,30 @@ def mean_ale(X, *, tol=10e-7, maxiter=50, sample_weight=None, init=None):
         B = check_init(init, n, like=X)
 
     eye_n = xp.eye(n, dtype=X.real.dtype, device=xpd(X))
-    for _ in range(maxiter):
+
+    def estimate(B):
+        """Estimate of the mean, and exponential of the weighted mean of the
+        logarithms of the matrices transformed by B."""
         J = xp.tensordot(
             sample_weight, logm(B @ X @ ctranspose(B)), axes=([0], [0]),
         )
-        delta = xp.real(xp.linalg.diagonal(expm(J)))
-        B = (xp.abs(delta) ** -.5)[:, None] * B
+        E = expm(J)
+        A = xp.linalg.solve(B, eye_n)
+        return A @ E @ ctranspose(A), E
 
-        crit = distance_riemann(eye_n, create_diagonal(delta))
+    M, E = estimate(B)
+    for _ in range(maxiter):
+        delta = xp.real(xp.linalg.diagonal(E))
+        B = (xp.abs(delta) ** -.5)[:, None] * B
+        Mnew, E = estimate(B)
+
+        crit = distance_riemann(Mnew, M)
+        M = Mnew
         if crit <= tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
 
-    J = xp.tensordot(
-        sample_weight, logm(B @ X @ ctranspose(B)), axes=([0], [0]),
-    )
-    A = xp.linalg.solve(B, eye_n)
-    M = A @ expm(J) @ ctranspose(A)
     return M
 
 

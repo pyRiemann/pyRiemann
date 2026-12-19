@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.stats import hmean, gmean as gmean_sp
 
-from conftest import to_backend, approx
+from conftest import to_backend, approx, assert_array_equal
 from pyriemann.geometry.base import ctranspose, invsqrtm, logm, sqrtm
 from pyriemann.geometry.distance import distance_riemann
 from pyriemann.geometry.geodesic import geodesic_riemann
@@ -233,6 +233,7 @@ def test_mean_crit_scale(kind, scale, crit, mean, get_mats):
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 @pytest.mark.parametrize("scale", [1e-12, 1e6])
 @pytest.mark.parametrize("mean", [
+    mean_ale,
     mean_logdet,
     mean_thompson,
     mean_wasserstein,
@@ -245,6 +246,25 @@ def test_mean_default_scale(kind, scale, mean, get_mats):
     n_matrices, n_channels = 10, 4
     X = get_mats(n_matrices, n_channels, kind)
     assert mean(scale * X) / scale == approx(mean(X))
+
+
+@pytest.mark.parametrize("mean, tol", [
+    (mean_ale, 1e-6),
+    (mean_logdet, 1e-4),
+    (mean_thompson, 1e-3),
+    (mean_wasserstein, 1e-6),
+])
+def test_mean_crit_step(mean, tol, get_mats):
+    """The mean stops at the first iterate whose affine-invariant distance to
+    the previous one, the step length, is below tol, see #537"""
+    X = get_mats(10, 4, "spd")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        Ms = [mean(X, tol=0, maxiter=k) for k in range(20)]
+    k = next(
+        k for k in range(1, 20) if distance_riemann(Ms[k], Ms[k - 1]) <= tol
+    )
+    assert_array_equal(mean(X, tol=tol), Ms[k])
 
 
 @pytest.mark.parametrize("mean", means_crit)
