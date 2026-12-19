@@ -11,8 +11,6 @@
     --pyriemann-gold: #d4a82c;
     --pyriemann-light-blue: #5a8abb;
     --pyriemann-teal: #16a085;
-    --pyriemann-dark: #1e3a5c;
-    --pyriemann-light: #ecf0f1;
     --success-green: #27ae60;
     --warning-orange: #e67e22;
 }
@@ -41,21 +39,21 @@ h1 {
 
 h2 {
     font-size: 2rem !important;
-    color: var(--pyriemann-blue);
-    border-bottom: 2px solid var(--pyriemann-light);
+    color: var(--color-brand-content);
+    border-bottom: 2px solid var(--color-background-border);
     padding-bottom: 0.3em;
 }
 
 h3 {
     font-size: 1.5rem !important;
-    color: var(--pyriemann-dark);
+    color: var(--pyriemann-heading);
 }
 
 /* ============================================================================
    Code Blocks
    ============================================================================ */
 code {
-    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    background: linear-gradient(135deg, var(--color-background-secondary) 0%, var(--color-background-hover) 100%);
     padding: 0.2em 0.4em;
     border-radius: 4px;
     font-family: "Consolas", "Monaco", "Courier New", monospace;
@@ -64,8 +62,8 @@ code {
 }
 
 pre {
-    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
-    border: 1px solid var(--pyriemann-light);
+    background: linear-gradient(135deg, var(--color-background-secondary) 0%, var(--color-background-primary) 100%);
+    border: 1px solid var(--color-background-border);
     border-left: 4px solid var(--pyriemann-blue);
     border-radius: 8px;
     padding: 1.5em;
@@ -91,13 +89,13 @@ pre code {
    Links
    ============================================================================ */
 a {
-    color: var(--pyriemann-blue);
+    color: var(--color-brand-content);
     text-decoration: none;
     transition: all 0.3s ease;
 }
 
 a:hover {
-    color: var(--pyriemann-dark);
+    color: var(--pyriemann-heading);
 }
 
 a.reference.external::after {
@@ -124,17 +122,17 @@ a.reference.external::after {
 }
 
 .admonition.note {
-    background: linear-gradient(135deg, #fdf8e8 0%, #fffdf5 100%);
+    background: linear-gradient(135deg, rgba(212, 168, 44, 0.12) 0%, rgba(212, 168, 44, 0.04) 100%);
     border-left-color: var(--pyriemann-gold);
 }
 
 .admonition.warning {
-    background: linear-gradient(135deg, #fff3e0 0%, #fffaf5 100%);
+    background: linear-gradient(135deg, rgba(230, 126, 34, 0.12) 0%, rgba(230, 126, 34, 0.04) 100%);
     border-left-color: var(--warning-orange);
 }
 
 .admonition.tip {
-    background: linear-gradient(135deg, #e8f5e9 0%, #f5fdf5 100%);
+    background: linear-gradient(135deg, rgba(39, 174, 96, 0.12) 0%, rgba(39, 174, 96, 0.04) 100%);
     border-left-color: var(--success-green);
 }
 
@@ -171,7 +169,7 @@ thead th {
 }
 
 tbody tr {
-    border-bottom: 1px solid var(--pyriemann-light);
+    border-bottom: 1px solid var(--color-background-border);
     transition: background-color 0.2s ease;
 }
 
@@ -184,24 +182,24 @@ tbody td {
 }
 
 tbody tr:nth-child(even) {
-    background-color: #f8f9fa;
+    background-color: var(--color-background-secondary);
 }
 
 /* ============================================================================
    API Documentation
    ============================================================================ */
 dl.class, dl.function, dl.method {
-    border: 1px solid var(--pyriemann-light);
+    border: 1px solid var(--color-background-border);
     border-radius: 8px;
     padding: 1.5em;
     margin: 1.5em 0;
-    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    background: linear-gradient(135deg, var(--color-background-primary) 0%, var(--color-background-secondary) 100%);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 dt {
     font-weight: 600;
-    color: var(--pyriemann-dark);
+    color: var(--pyriemann-heading);
     padding: 0.5em 0;
 }
 
@@ -211,7 +209,7 @@ dd {
 }
 
 .sig-name {
-    color: var(--pyriemann-blue);
+    color: var(--color-brand-content);
     font-weight: 600;
 }
 
@@ -233,7 +231,7 @@ dd {
     overflow: hidden;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     transition: all 0.3s ease;
-    background: white;
+    background: var(--pyriemann-card-background);
     width: 100% !important;
     max-width: none !important;
     float: none !important;
@@ -281,7 +279,7 @@ dd {
    Search Box
    ============================================================================ */
 input[type="search"], input[type="text"] {
-    border: 2px solid var(--pyriemann-light);
+    border: 2px solid var(--color-background-border);
     border-radius: 6px;
     padding: 0.6em 1em;
     transition: all 0.3s ease;
@@ -300,20 +298,20 @@ blockquote {
     border-left: 4px solid var(--pyriemann-gold);
     padding: 1em 1.5em;
     margin: 1.5em 0;
-    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    background: linear-gradient(135deg, var(--color-background-secondary) 0%, var(--color-background-primary) 100%);
     border-radius: 0 8px 8px 0;
     font-style: italic;
-    color: var(--pyriemann-dark);
+    color: var(--pyriemann-heading);
 }
 
 /* ============================================================================
    Footer
    ============================================================================ */
 footer {
-    border-top: 2px solid var(--pyriemann-light);
+    border-top: 2px solid var(--color-background-border);
     padding-top: 2em;
     margin-top: 3em;
-    color: #6c757d;
+    color: var(--color-foreground-muted);
 }
 
 /* ============================================================================
@@ -401,7 +399,7 @@ html {
 .api-section-header {
     margin: 2em 0 1em;
     padding: 0 0 0.5em;
-    border-bottom: 2px solid var(--pyriemann-light);
+    border-bottom: 2px solid var(--color-background-border);
 }
 
 .api-section-header h2 {
@@ -413,7 +411,7 @@ html {
 
 .api-section-header p {
     margin: 0;
-    color: #6c757d;
+    color: var(--color-foreground-muted);
     font-size: 0.95rem;
     line-height: 1.5;
 }
@@ -428,10 +426,10 @@ html {
 .api-card {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--pyriemann-light);
+    border: 1px solid var(--color-background-border);
     border-radius: 10px;
     padding: 1.25rem;
-    background: #fff;
+    background: var(--pyriemann-card-background);
     text-decoration: none !important;
     color: inherit !important;
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -450,7 +448,7 @@ html {
 }
 
 .api-card.card-module:hover {
-    border-color: var(--pyriemann-blue);
+    border-color: var(--color-brand-content);
 }
 
 .api-card.card-utils:hover {
@@ -485,12 +483,12 @@ html {
 
 .card-module .api-card-icon {
     background: rgba(46, 90, 138, 0.12);
-    color: var(--pyriemann-blue);
+    color: var(--color-brand-content);
 }
 
 .card-module .api-card-icon svg {
-    fill: var(--pyriemann-blue);
-    stroke: var(--pyriemann-blue);
+    fill: var(--color-brand-content);
+    stroke: var(--color-brand-content);
 }
 
 .card-utils .api-card-icon {
@@ -524,7 +522,7 @@ html {
 
 .tag-module {
     background: rgba(46, 90, 138, 0.12);
-    color: var(--pyriemann-blue);
+    color: var(--color-brand-content);
 }
 
 .tag-utils {
@@ -534,20 +532,20 @@ html {
 
 .tag-geometry {
     background: rgba(212, 168, 44, 0.16);
-    color: #a07c1a;
+    color: var(--pyriemann-gold-text);
 }
 
 .api-card-title {
     font-size: 1.05rem;
     font-weight: 600;
     margin: 0 0 0.35rem;
-    color: var(--pyriemann-dark);
+    color: var(--pyriemann-heading);
     line-height: 1.3;
 }
 
 .api-card a:hover .api-card-title,
 .api-card:hover .api-card-title {
-    color: var(--pyriemann-blue);
+    color: var(--color-brand-content);
 }
 
 .card-utils:hover .api-card-title {
@@ -560,7 +558,7 @@ html {
 
 .api-card-desc {
     font-size: 0.83rem;
-    color: #6c757d;
+    color: var(--color-foreground-muted);
     margin: 0 0 0.75rem;
     line-height: 1.45;
     flex-grow: 1;
@@ -568,59 +566,11 @@ html {
 
 .api-card-footer {
     font-size: 0.75rem;
-    color: #95a5a6;
+    color: var(--color-foreground-muted);
     font-weight: 500;
-    border-top: 1px solid var(--pyriemann-light);
+    border-top: 1px solid var(--color-background-border);
     padding-top: 0.6rem;
     margin-top: auto;
-}
-
-/* ---- Dark Mode ---- */
-[data-theme="dark"] .api-card {
-    background: #1e1e1e;
-    border-color: #333;
-}
-
-[data-theme="dark"] .api-card:hover {
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-}
-
-[data-theme="dark"] .api-card.card-module:hover {
-    border-color: var(--pyriemann-gold);
-}
-
-[data-theme="dark"] .api-card.card-utils:hover {
-    border-color: var(--pyriemann-teal);
-}
-
-[data-theme="dark"] .api-card.card-geometry:hover {
-    border-color: var(--pyriemann-gold);
-}
-
-[data-theme="dark"] .tag-geometry {
-    background: rgba(212, 168, 44, 0.2);
-    color: var(--pyriemann-gold);
-}
-
-[data-theme="dark"] .api-card-title {
-    color: #e0e0e0;
-}
-
-[data-theme="dark"] .api-card-desc {
-    color: #999;
-}
-
-[data-theme="dark"] .api-card-footer {
-    color: #777;
-    border-top-color: #333;
-}
-
-[data-theme="dark"] .api-section-header {
-    border-bottom-color: #333;
-}
-
-[data-theme="dark"] .api-section-header p {
-    color: #999;
 }
 
 /* When a card grid contains a single card (e.g. the lone Visualization

@@ -204,6 +204,10 @@ v0.13.dev
   ``dim_red=None``, which switched to filters different from those of ``fit()``.
   :pr:`509` by :user:`qbarthelemy`
 
+- Correct colors of the documentation in dark mode, where code blocks and
+  API descriptions were unreadable.
+  :pr:`542` by :user:`bkowshik`
+
 - Correct the stopping criterion of :func:`pyriemann.geometry.mean.mean_alm`,
   :func:`pyriemann.geometry.mean.mean_bmp` and :func:`pyriemann.geometry.mean.mean_cheap`,
   which now stop when all the iterates are within ``tol`` of their mean, and no longer
