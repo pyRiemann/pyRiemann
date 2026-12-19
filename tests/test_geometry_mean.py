@@ -7,7 +7,6 @@ import pytest
 from scipy.stats import hmean, gmean as gmean_sp
 
 from conftest import to_backend, to_numpy, approx
-from pyriemann.datasets import make_matrices
 from pyriemann.geometry.base import ctranspose, invsqrtm, logm, sqrtm
 from pyriemann.geometry.geodesic import geodesic_riemann
 from pyriemann.geometry.mean import (
@@ -499,17 +498,17 @@ def test_mean_geo_3mats(kind, mean, get_mats):
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 @pytest.mark.parametrize("mean", [mean_bmp, mean_cheap])
-def test_mean_weight_zero_first(kind, mean, rndstate, backend):
+def test_mean_weight_zero_first(kind, mean, get_mats, rndstate, backend):
     """Setting the first weight to 0 is like not passing the matrix, within
     tol, though the first iterate of mean_bmp stops moving after one
     iteration"""
     n_matrices, n_channels, tol = 4, 4, 1e-10
-    X = make_matrices(
-        n_matrices, n_channels, kind, rndstate, evals_low=1e-3, evals_high=1e3,
+    X = get_mats(
+        n_matrices, n_channels, kind, evals_low=1e-3, evals_high=1e3,
     )
     weights = 1 + rndstate.rand(n_matrices)
     weights[0] = 0
-    X, weights = to_backend(X, backend), to_backend(weights, backend)
+    weights = to_backend(weights, backend)
 
     M1 = to_numpy(mean(X[1:], sample_weight=weights[1:], tol=1e-12))
     M2 = to_numpy(mean(X, sample_weight=weights, tol=tol))
