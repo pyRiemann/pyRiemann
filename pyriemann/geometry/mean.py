@@ -1307,7 +1307,7 @@ def _get_masks_from_nan(X):
 
 
 @_vectorize_nd(n_axes=3)
-def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=1000, init=None,
+def maskedmean_riemann(X, masks, *, tol=1e-8, maxiter=1000, init=None,
                        sample_weight=None):
     r"""Masked Riemannian mean of SPD/HPD matrices.
 
@@ -1333,7 +1333,7 @@ def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=1000, init=None,
     masks : list of n_matrices ndarray of shape (n, n_i), \
             with different n_i, such that n_i <= n
         Masks, defined as semi-orthogonal matrices. See [1]_.
-    tol : float, default=10e-9
+    tol : float, default=1e-8
         Tolerance to stop the gradient descent, on the affine-invariant norm
         of the Riemannian gradient, which is invariant to the scale of
         matrices.
@@ -1445,7 +1445,7 @@ def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=1000, init=None,
 
 
 @_vectorize_nd(n_axes=3)
-def nanmean_riemann(X, tol=10e-9, maxiter=1000, init=None,
+def nanmean_riemann(X, tol=1e-8, maxiter=1000, init=None,
                     sample_weight=None):
     """Riemannian NaN-mean of SPD/HPD matrices.
 
@@ -1456,7 +1456,7 @@ def nanmean_riemann(X, tol=10e-9, maxiter=1000, init=None,
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices, corrupted by symmetric NaN values [1]_.
-    tol : float, default=10e-9
+    tol : float, default=1e-8
         Tolerance to stop the gradient descent.
     maxiter : int, default=1000
         Maximum number of iterations.
