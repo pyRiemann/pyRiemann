@@ -7,7 +7,7 @@ import pytest
 from scipy.stats import hmean, gmean as gmean_sp
 
 from conftest import to_backend, approx, assert_array_equal
-from pyriemann.geometry.base import ctranspose, invsqrtm, logm, sqrtm
+from pyriemann.geometry.base import ctranspose, expm, invsqrtm, logm, sqrtm
 from pyriemann.geometry.distance import distance_riemann
 from pyriemann.geometry.geodesic import geodesic_riemann
 from pyriemann.geometry.mean import (
@@ -265,6 +265,20 @@ def test_mean_crit_step(mean, tol, get_mats):
         k for k in range(1, 20) if distance_riemann(Ms[k], Ms[k - 1]) <= tol
     )
     assert_array_equal(mean(X, tol=tol), Ms[k])
+
+
+@pytest.mark.parametrize("mean", [mean_logdet, mean_wasserstein])
+def test_mean_crit_step_ill_conditioned(mean, rndstate):
+    """The step length stops the mean of matrices of condition number 1e8,
+    although mean_logdet returns slightly non-Hermitian matrices, see #545"""
+    n_matrices, n = 20, 20
+    Q, _ = np.linalg.qr(rndstate.randn(n, n))
+    C12 = (Q * 1e8 ** np.linspace(-0.25, 0.25, n)) @ Q.T
+    S = rndstate.randn(n_matrices, n, n) / np.sqrt(n)
+    X = C12 @ expm((S + S.transpose(0, 2, 1)) / 2) @ C12
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        mean(X)
 
 
 @pytest.mark.parametrize("mean", means_crit)

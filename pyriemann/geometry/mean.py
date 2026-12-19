@@ -9,7 +9,9 @@ import numpy as np
 from ._backend import diag_indices, nanmean, tril_indices
 from ._check import check_function, check_init, check_weights
 from .ajd import ajd_pham
-from .base import ctranspose, sqrtm, invsqrtm, logm, expm, powm, _vectorize_nd
+from .base import (
+    ctranspose, sqrtm, invsqrtm, logm, expm, powm, _symmetrize, _vectorize_nd,
+)
 from .distance import distance_riemann
 from .geodesic import geodesic_riemann, geodesic_thompson
 from ..optimization.positive_semidefinite import (
@@ -45,7 +47,9 @@ def _compute_crit_update(Mnew, M, crit):
     iterative mean, see _check_crit.
     """
     if crit == "step":
-        return distance_riemann(Mnew, M)
+        # iterates can be slightly non-Hermitian, see #545, and Cholesky
+        # factorization in distance_riemann reads only one triangle
+        return distance_riemann(_symmetrize(Mnew), _symmetrize(M))
     return _compute_crit(Mnew - M, M if crit == "relative" else None)
 
 
@@ -139,7 +143,7 @@ def mean_ale(X, *, tol=1e-8, maxiter=100, sample_weight=None, init=None):
         B = (xp.abs(delta) ** -.5)[:, None] * B
         Mnew, E = estimate(B)
 
-        crit = distance_riemann(Mnew, M)
+        crit = _compute_crit_update(Mnew, M, "step")
         M = Mnew
         if crit <= tol:
             break
