@@ -838,6 +838,16 @@ def test_mean_wasserstein_rank_output(kind, get_mats):
         assert int(xp.sum(ev > 1e-8 * xp.max(ev))) == 2
 
 
+@pytest.mark.parametrize("dtype", ["float32", "int64"])
+def test_mean_wasserstein_dtype(dtype):
+    """Float32 and integer matrices, mean of condition number 1e8: their
+    Euclidean mean is positive definite in the precision of computations"""
+    d = np.array([[1, 1e4, 1e8], [4, 4e4, 4e8]])
+    X = np.stack([np.diag(di) for di in d]).astype(dtype)
+    M = mean_wasserstein(X)
+    assert M == approx(np.diag(np.mean(np.sqrt(d), axis=0) ** 2))
+
+
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 def test_mean_wasserstein_rank_common_kernel(kind, get_mats):
     """Non-commuting inputs with a common kernel, as EEG with average

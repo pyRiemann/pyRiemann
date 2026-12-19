@@ -1283,7 +1283,7 @@ def mean_wasserstein(
     if rank is None or rank == n:
         # matrices share a common kernel iff their Euclidean mean is singular
         eigvals = xp.linalg.eigvalsh(M)
-        if eigvals[0] <= n * xp.finfo(X.real.dtype).eps * eigvals[-1]:
+        if eigvals[0] <= n * xp.finfo(M.real.dtype).eps * eigvals[-1]:
             raise ValueError(
                 "Matrices share a common kernel, so their full-rank "
                 "Wasserstein mean is singular: use parameter rank < n"
