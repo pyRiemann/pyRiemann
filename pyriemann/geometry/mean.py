@@ -1227,7 +1227,9 @@ def mean_wasserstein(
         of the factor Y between two iterations if "absolute", divided by the
         Frobenius norm of Y if "relative". If "step", affine-invariant
         Riemannian distance between the two means for the full-rank mean,
-        and relative criterion for a mean of rank r < n, which is singular.
+        when a matrix with positive weight is positive definite, which makes
+        the mean positive definite; otherwise the mean can be singular, as a
+        mean of rank r < n, and the relative criterion is used.
         Only the relative and step criteria are invariant to the scale of
         matrices.
 
@@ -1288,6 +1290,16 @@ def mean_wasserstein(
                 "Matrices share a common kernel, so their full-rank "
                 "Wasserstein mean is singular: use parameter rank < n"
             )
+        if crit == "step":
+            # a positive definite matrix with positive weight makes the mean
+            # positive definite; otherwise the mean can be singular, and the
+            # distance between iterates does not vanish
+            eigvals = xp.linalg.eigvalsh(X)
+            eps = n * xp.finfo(eigvals.dtype).eps
+            if not xp.any(
+                (eigvals[:, 0] > eps * eigvals[:, -1]) & (sample_weight > 0)
+            ):
+                crit = "relative"
     if init is not None:
         M = check_init(init, n, like=X)
 

@@ -838,6 +838,18 @@ def test_mean_wasserstein_rank_output(kind, get_mats):
         assert int(xp.sum(ev > 1e-8 * xp.max(ev))) == 2
 
 
+def test_mean_wasserstein_singular_mean():
+    """Without common kernel, the mean of u u^T and v v^T is singular: it is
+    the midpoint w w^T of their geodesic, with w = (u + v) / 2, see #537"""
+    u, v = np.array([1., 0.]), np.array([1., 1.]) / np.sqrt(2)
+    X = np.stack([np.outer(u, u), np.outer(v, v)])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        M = mean_wasserstein(X)
+    w = (u + v) / 2
+    assert M == approx(np.outer(w, w))
+
+
 @pytest.mark.parametrize("dtype", ["float32", "int64"])
 def test_mean_wasserstein_dtype(dtype):
     """Float32 and integer matrices, mean of condition number 1e8: their
