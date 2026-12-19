@@ -213,7 +213,7 @@ v0.13.dev
   with ``p > 0``. Their inverses, computed with ``solve``, had an antisymmetric part
   growing with the condition number, which biased the functions reading one triangle
   of their inputs, such as :func:`pyriemann.geometry.distance.distance_riemann`.
-  :pr:`XXX` by :user:`sylvchev`
+  :pr:`546` by :user:`sylvchev`
 
 v0.12 (July 2026)
 -----------------
