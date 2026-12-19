@@ -33,11 +33,20 @@ def _compute_crit(X1, X2=None, ord="fro"):
 
 def _check_crit(crit):
     """Private function checking the stopping criterion of iterative means."""
-    if crit not in ("absolute", "relative"):
+    if crit not in ("absolute", "relative", "step"):
         raise ValueError(
-            "Parameter crit must be 'absolute' or 'relative' "
+            "Parameter crit must be 'absolute', 'relative' or 'step' "
             f"(Got {crit!r})"
         )
+
+
+def _compute_crit_update(Mnew, M, crit):
+    """Private function computing the stopping criterion on the update of an
+    iterative mean, see _check_crit.
+    """
+    if crit == "step":
+        return distance_riemann(Mnew, M)
+    return _compute_crit(Mnew - M, M if crit == "relative" else None)
 
 
 def _mean_riemann_2mats(X, sample_weight):
@@ -647,11 +656,13 @@ def mean_logdet(
         If None, the weighted Euclidean mean is used.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
-    crit : {"absolute", "relative"}, default="absolute"
+    crit : {"absolute", "relative", "step"}, default="absolute"
         Stopping criterion compared to ``tol``: Frobenius norm of the update
         of the mean between two iterations if "absolute", divided by the
-        Frobenius norm of the previous mean if "relative".
-        Only the relative criterion is invariant to the scale of matrices.
+        Frobenius norm of the previous mean if "relative", affine-invariant
+        Riemannian distance between the two means if "step".
+        Only the relative and step criteria are invariant to the scale of
+        matrices.
 
         .. versionadded:: 0.13
 
@@ -698,7 +709,7 @@ def mean_logdet(
         J = xp.tensordot(sample_weight, X_inv, axes=([0], [0]))
         Mnew = xp.linalg.solve(J, eye_n)
 
-        crit_val = _compute_crit(Mnew - M, M if crit == "relative" else None)
+        crit_val = _compute_crit_update(Mnew, M, crit)
         M = Mnew
         if crit_val <= tol:
             break
@@ -1056,11 +1067,13 @@ def mean_thompson(
         If None, the weighted Euclidean mean is used.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
-    crit : {"absolute", "relative"}, default="absolute"
+    crit : {"absolute", "relative", "step"}, default="absolute"
         Stopping criterion compared to ``tol``: Frobenius norm of the update
         of the mean between two passes if "absolute", divided by the
-        Frobenius norm of the previous mean if "relative".
-        Only the relative criterion is invariant to the scale of matrices.
+        Frobenius norm of the previous mean if "relative", affine-invariant
+        Riemannian distance between the two means if "step".
+        Only the relative and step criteria are invariant to the scale of
+        matrices.
 
         .. versionadded:: 0.13
 
@@ -1106,9 +1119,7 @@ def mean_thompson(
             weight_cum += sample_weight[j]
             M = geodesic_thompson(M, X[j], sample_weight[j] / weight_cum)
 
-        crit_val = _compute_crit(
-            M - Mold, Mold if crit == "relative" else None
-        )
+        crit_val = _compute_crit_update(M, Mold, crit)
         if crit_val <= tol:
             break
     else:
@@ -1124,13 +1135,22 @@ def _mean_wasserstein_fixed_rank(
     xp = get_namespace(X)
 
     # inputs keep all their eigenvalues, only the mean has rank `rank`
-    Yx = _fixed_rank_factor(X, X.shape[-1])
+    n = X.shape[-1]
+    Yx = _fixed_rank_factor(X, n)
     Y = _fixed_rank_factor(init, rank)
     for _ in range(maxiter):
         Ynew = xp.tensordot(
             sample_weight, _closest_representative(Yx, Y), axes=([0], [0])
         )
-        crit_val = _compute_crit(Ynew - Y, Y if crit == "relative" else None)
+        if crit == "step" and rank == n:
+            # d_R(Ynew Ynew^H, Y Y^H) from singular values of Y^-1 Ynew,
+            # more accurate than from the means on ill-conditioned matrices
+            s = xp.linalg.svdvals(xp.linalg.solve(Y, Ynew))
+            crit_val = 2 * xp.linalg.vector_norm(xp.log(s))
+        else:
+            crit_val = _compute_crit(
+                Ynew - Y, None if crit == "absolute" else Y
+            )
         Y = Ynew
         if crit_val <= tol:
             break
@@ -1185,11 +1205,14 @@ def mean_wasserstein(
         covariance matrices of EEG with average reference.
 
         .. versionadded:: 0.13
-    crit : {"absolute", "relative"}, default="absolute"
+    crit : {"absolute", "relative", "step"}, default="absolute"
         Stopping criterion compared to ``tol``: Frobenius norm of the update
         of the factor Y between two iterations if "absolute", divided by the
-        Frobenius norm of Y if "relative".
-        Only the relative criterion is invariant to the scale of matrices.
+        Frobenius norm of Y if "relative". If "step", affine-invariant
+        Riemannian distance between the two means for the full-rank mean,
+        and relative criterion for a mean of rank r < n, which is singular.
+        Only the relative and step criteria are invariant to the scale of
+        matrices.
 
         .. versionadded:: 0.13
 

@@ -220,13 +220,14 @@ means_crit = [
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 @pytest.mark.parametrize("scale", [1e-12, 1e6])
+@pytest.mark.parametrize("crit", ["relative", "step"])
 @pytest.mark.parametrize("mean", means_crit)
-def test_mean_crit_relative_scale(kind, scale, mean, get_mats):
-    """Relative criterion makes the mean equivariant to scale, see #429"""
+def test_mean_crit_scale(kind, scale, crit, mean, get_mats):
+    """Unit-free criteria make the mean equivariant to scale, see #429"""
     n_matrices, n_channels = 10, 4
     X = get_mats(n_matrices, n_channels, kind)
-    M = mean(X, crit="relative", maxiter=1000)
-    assert mean(scale * X, crit="relative", maxiter=1000) / scale == approx(M)
+    M = mean(X, crit=crit, maxiter=1000)
+    assert mean(scale * X, crit=crit, maxiter=1000) / scale == approx(M)
 
 
 @pytest.mark.parametrize("mean", means_crit)
