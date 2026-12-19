@@ -954,7 +954,7 @@ def mean_poweuclid(X, p, *, sample_weight=None, **kwargs):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_riemann(X, *, tol=10e-9, maxiter=50, init=None, sample_weight=None):
+def mean_riemann(X, *, tol=1e-8, maxiter=50, init=None, sample_weight=None):
     r"""Mean of SPD/HPD matrices according to the Riemannian metric.
 
     The affine-invariant Riemannian mean minimizes the sum of squared
@@ -973,7 +973,7 @@ def mean_riemann(X, *, tol=10e-9, maxiter=50, init=None, sample_weight=None):
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
-    tol : float, default=10e-9
+    tol : float, default=1e-8
         Tolerance to stop the gradient descent.
     maxiter : int, default=50
         Maximum number of iterations.

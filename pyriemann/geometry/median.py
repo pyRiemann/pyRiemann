@@ -10,7 +10,7 @@ from .distance import distance
 from .mean import mean_euclid
 
 
-def median_euclid(X, *, tol=10e-6, maxiter=50, init=None, weights=None):
+def median_euclid(X, *, tol=1e-5, maxiter=50, init=None, weights=None):
     r"""Euclidean geometric median of matrices.
 
     The Euclidean geometric median minimizes the sum of Euclidean distances
@@ -28,7 +28,7 @@ def median_euclid(X, *, tol=10e-6, maxiter=50, init=None, weights=None):
     ----------
     X : ndarray, shape (n_matrices, n, m)
         Set of matrices.
-    tol : float, default=10e-6
+    tol : float, default=1e-5
         The tolerance to stop the iterative algorithm.
     maxiter : int, default=50
         The maximum number of iterations.
@@ -102,7 +102,7 @@ def median_euclid(X, *, tol=10e-6, maxiter=50, init=None, weights=None):
 def median_riemann(
     X,
     *,
-    tol=10e-6,
+    tol=1e-5,
     maxiter=50,
     init=None,
     weights=None,
@@ -123,7 +123,7 @@ def median_riemann(
     ----------
     X : ndarray, shape (n_matrices, n, n)
         Set of SPD/HPD matrices.
-    tol : float, default=10e-6
+    tol : float, default=1e-5
         The tolerance to stop the gradient descent.
     maxiter : int, default=50
         The maximum number of iterations.
