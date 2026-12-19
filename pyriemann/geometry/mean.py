@@ -1447,7 +1447,7 @@ def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=100, init=None,
         M12, Mm12 = sqrtm(M), invsqrtm(M)
         M = M12 @ expm(Mm12 @ (nu * J) @ Mm12) @ M12
 
-        crit = _compute_crit(J)
+        crit = xp.linalg.matrix_norm(J, ord="fro")
         h = nu * crit
         if h < tau:
             nu = 0.95 * nu
