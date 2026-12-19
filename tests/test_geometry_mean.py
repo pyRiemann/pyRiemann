@@ -778,6 +778,20 @@ def test_mean_wasserstein_rank_commuting(kindQ, get_mats, rndstate, backend):
     assert mean_wasserstein(X[[0, 0, 0]], rank=rank) == approx(X[0])
 
 
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_mean_wasserstein_rank_full_singular_init(kind, get_mats):
+    """With rank given, a SPSD/HPSD init is accepted"""
+    n_channels = 4
+    X = get_mats(5, n_channels, kind)
+    xp = get_namespace(X)
+    init = xp.eye(n_channels, dtype=X.dtype, device=device(X))
+    init[-1, -1] = 0
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # log(0) of step
+        M = mean_wasserstein(X, rank=n_channels, init=init)
+    assert M == approx(mean_wasserstein(X))
+
+
 @pytest.mark.parametrize("kindQ", ["orth", "unit"])
 def test_mean_wasserstein_ill_conditioned(kindQ, get_mats, rndstate, backend):
     """Commuting inputs, mean of condition number 1e6, see #537:
