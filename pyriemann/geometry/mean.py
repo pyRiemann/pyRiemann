@@ -148,6 +148,9 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
         Tolerance to stop the iterations, on the largest distance of the
         iterates to their mean, relative to the norm of the mean, in
         Frobenius norm.
+
+        .. versionchanged:: 0.13
+            Stop when all iterates are close to their mean.
     maxiter : int, default=100
         Maximum number of iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
@@ -172,7 +175,7 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
     .. versionchanged:: 0.13
         Correct non-convergence path.
         Ignore parameter ``sample_weight``.
-        Stop when all the iterates are close to their mean.
+        Change stopping criterion, see ``tol`` description.
 
     See Also
     --------
@@ -233,6 +236,9 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
         Tolerance to stop the outer iterations, on the largest distance of
         the iterates to their mean, relative to the norm of the mean, in
         Frobenius norm.
+
+        .. versionchanged:: 0.13
+            Stop when all iterates are close to their mean.
     maxiter : int, default=50
         Maximum number of outer iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
@@ -249,7 +255,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     .. versionchanged:: 0.13
         Correct non-convergence path.
         Correct weighted mean.
-        Stop when all the iterates are close to their mean.
+        Change stopping criterion, see ``tol`` description.
 
     See Also
     --------
@@ -312,6 +318,9 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
         Tolerance to stop the iterations, on the largest distance of the
         iterates to their mean, relative to the norm of the mean, in
         Frobenius norm.
+
+        .. versionchanged:: 0.13
+            Stop when all iterates are close to their mean.
     maxiter : int, default=50
         Maximum number of iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
@@ -330,7 +339,7 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
     .. versionchanged:: 0.13
         Correct non-convergence path.
         Add parameter ``sample_weight``.
-        Stop when all the iterates are close to their mean.
+        Change stopping criterion, see ``tol`` description.
 
     See Also
     --------
