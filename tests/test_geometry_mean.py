@@ -230,6 +230,18 @@ def test_mean_crit_scale(kind, scale, crit, mean, get_mats):
     assert mean(scale * X, crit=crit, maxiter=1000) / scale == approx(M)
 
 
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+@pytest.mark.parametrize("scale", [1e-12, 1e6])
+@pytest.mark.parametrize("mean", [
+    mean_logdet,
+])
+def test_mean_default_scale(kind, scale, mean, get_mats):
+    """Default criteria make the means equivariant to scale, see #537"""
+    n_matrices, n_channels = 10, 4
+    X = get_mats(n_matrices, n_channels, kind)
+    assert mean(scale * X) / scale == approx(mean(X))
+
+
 @pytest.mark.parametrize("mean", means_crit)
 def test_mean_crit_error(mean, get_mats):
     X = get_mats(3, 2, "spd")

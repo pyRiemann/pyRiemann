@@ -630,8 +630,7 @@ def mean_logchol(X, sample_weight=None, **kwargs):
 
 @_vectorize_nd(n_axes=3)
 def mean_logdet(
-    X, *, tol=10e-5, maxiter=50, init=None, sample_weight=None,
-    crit="absolute",
+    X, *, tol=1e-8, maxiter=200, init=None, sample_weight=None, crit="step",
 ):
     r"""Mean of SPD/HPD matrices according to the log-det metric.
 
@@ -647,16 +646,16 @@ def mean_logdet(
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
-    tol : float, default=10e-5
+    tol : float, default=1e-8
         Tolerance to stop the gradient descent.
-    maxiter : int, default=50
+    maxiter : int, default=200
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
         A SPD/HPD matrix used to initialize the gradient descent.
         If None, the weighted Euclidean mean is used.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
-    crit : {"absolute", "relative", "step"}, default="absolute"
+    crit : {"absolute", "relative", "step"}, default="step"
         Stopping criterion compared to ``tol``: Frobenius norm of the update
         of the mean between two iterations if "absolute", divided by the
         Frobenius norm of the previous mean if "relative", affine-invariant
@@ -681,7 +680,8 @@ def mean_logdet(
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
-        Add parameter ``crit``.
+        Add parameter ``crit``, ``"step"`` by default.
+        Change default values of ``tol`` and ``maxiter``.
 
     See Also
     --------
