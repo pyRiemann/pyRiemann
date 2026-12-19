@@ -44,7 +44,9 @@ def _check_crit(crit):
 
 def _compute_crit_update(Mnew, M, crit):
     """Private function computing the stopping criterion on the update of an
-    iterative mean, see _check_crit.
+    iterative mean, from M to Mnew: Frobenius norm of the update if
+    "absolute", divided by the Frobenius norm of M if "relative",
+    affine-invariant Riemannian distance between M and Mnew if "step".
     """
     if crit == "step":
         # iterates can be slightly non-Hermitian, see #545, and Cholesky
