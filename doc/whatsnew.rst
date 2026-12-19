@@ -13,6 +13,14 @@ v0.13.dev
 - Correct medians for identical matrices.
   :pr:`507` by :user:`ktz03`
 
+- Correct ``expl_var`` convention of
+  :func:`pyriemann.optimization.grassmann._get_rotation_tangentspace`, used by
+  :class:`pyriemann.transfer.TLRotate`, to match
+  :class:`pyriemann.preprocessing.Whitening`: the kept cumulative explained
+  variance must now be strictly greater than ``expl_var``, and the number of
+  components is capped at the input dimension. Only exact ties are affected.
+  :pr:`538` by :user:`flennyben-jpg`
+
 - Update pyRiemann from Python 3.10 - 3.12 to 3.11 - 3.13.
   :pr:`462` by :user:`qbarthelemy`
 
