@@ -214,6 +214,7 @@ v0.13.dev
   :func:`pyriemann.geometry.mean.mean_thompson` and
   :func:`pyriemann.geometry.mean.mean_wasserstein`, ``"step"`` by default,
   the affine-invariant distance between two successive iterates, invariant to the scale of matrices,
+  or the relative update for a Wasserstein mean that can be singular,
   also used by :func:`pyriemann.geometry.mean.mean_ale`;
   change default values of ``tol`` and ``maxiter`` of
   :func:`pyriemann.geometry.mean.mean_ale` (1e-8 and 100) and :func:`pyriemann.geometry.mean.mean_logdet` (1e-8 and 200),
