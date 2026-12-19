@@ -208,10 +208,19 @@ v0.13.dev
   API descriptions were unreadable.
   :pr:`542` by :user:`bkowshik`
 
-- Enhance :func:`pyriemann.geometry.mean.mean_logdet`,
+- Enhance stopping criteria of iterative means, as recommended by the
+  `benchmark of means <https://github.com/pyRiemann/benchmark_mean/releases/tag/report-2026-12-19>`_:
+  add parameter ``crit`` to :func:`pyriemann.geometry.mean.mean_logdet`,
   :func:`pyriemann.geometry.mean.mean_thompson` and
-  :func:`pyriemann.geometry.mean.mean_wasserstein` adding parameter ``crit``
-  to select a relative stopping criterion, invariant to the scale of matrices.
+  :func:`pyriemann.geometry.mean.mean_wasserstein`, ``"step"`` by default,
+  the affine-invariant distance between two successive iterates, invariant to the scale of matrices,
+  also used by :func:`pyriemann.geometry.mean.mean_ale`;
+  change default values of ``tol`` and ``maxiter`` of
+  :func:`pyriemann.geometry.mean.mean_ale` (1e-8 and 100) and :func:`pyriemann.geometry.mean.mean_logdet` (1e-8 and 200),
+  of ``maxiter`` of :func:`pyriemann.geometry.mean.mean_wasserstein` (500),
+  and of ``zeta`` of :func:`pyriemann.geometry.mean.mean_power` (1e-8);
+  compute the full-rank Wasserstein mean with the iteration of the fixed-rank mean,
+  more accurate on ill-conditioned matrices. Results of these means can change.
   :pr:`537` by :user:`sylvchev`
 
 v0.12 (July 2026)
