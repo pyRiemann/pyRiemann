@@ -195,6 +195,30 @@ def test_funm_properties(get_mats, kind):
     )
 
 
+@pytest.mark.numpy_only
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_exp_log_properties(get_mats, kind):
+    from scipy.linalg import expm as expm_gen, logm as logm_gen
+    n_matrices, n_dim = 9, 4
+    X = get_mats(n_matrices, n_dim, kind)
+    C = get_mats(1, n_dim, kind)[0]
+    Cinv = np.linalg.inv(C)
+
+    # C @ expm(X) @ inv(C) = expm(C @ X @ inv(C))
+    assert_array_almost_equal(
+        C @ expm(X) @ Cinv,
+        expm_gen(C @ X @ Cinv),
+        decimal=6,
+    )
+
+    # C @ logm(X) @ inv(C) = logm(C @ X @ inv(C))
+    assert_array_almost_equal(
+        C @ logm(X) @ Cinv,
+        logm_gen(C @ X @ Cinv),
+        decimal=6,
+    )
+
+
 def test_nearest_sym_pos_def(get_mats):
     n_matrices = 3
     X = get_mats(n_matrices, n_channels, "spd")
@@ -287,3 +311,8 @@ def test_directional_derivative_properties(kind, ddfun, get_mats, rndstate):
         assert_array_almost_equal(Xdd, math.e * X)
     elif ddfun is ddlogm:
         assert_array_almost_equal(Xdd, X)
+
+    # invariance under rotation
+    U = get_mats(1, n_channels, "orth" if kind == "spd" else "unit")[0]
+    Uh = U.conj().T
+    assert ddfun(U @ Y @ Uh, U @ Cref @ Uh) == approx(U @ Ydd @ Uh)
