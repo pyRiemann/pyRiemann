@@ -8,6 +8,7 @@ from scipy.stats import hmean, gmean as gmean_sp
 
 from conftest import to_backend, approx
 from pyriemann.geometry.base import ctranspose, invsqrtm, logm, sqrtm
+from pyriemann.geometry.distance import distance_riemann
 from pyriemann.geometry.geodesic import geodesic_riemann
 from pyriemann.geometry.mean import (
     gmean,
@@ -726,6 +727,21 @@ def test_mean_wasserstein_rank_commuting(kindQ, get_mats, rndstate, backend):
 
 
 @pytest.mark.parametrize("kindQ", ["orth", "unit"])
+def test_mean_wasserstein_ill_conditioned(kindQ, get_mats, rndstate, backend):
+    """Commuting inputs, mean of condition number 1e6, see #537:
+    M = Q diag((mean_i sqrt(d_i))^2) Q^H. Iterating with the logarithmic and
+    exponential maps, the mean stalled at a distance about 1e-5 from it."""
+    n_matrices, n = 5, 4
+    Q = get_mats(1, n, kindQ)[0]
+    d = np.logspace(-3, 3, n) * rndstate.uniform(0.5, 2, (n_matrices, n))
+    d = to_backend(d, backend)
+    xp = get_namespace(Q)
+    X = xp.stack([(Q * d[i]) @ ctranspose(Q) for i in range(n_matrices)])
+    expected = (Q * xp.mean(xp.sqrt(d), axis=0) ** 2) @ ctranspose(Q)
+    assert distance_riemann(mean_wasserstein(X), expected) < 1e-8
+
+
+@pytest.mark.parametrize("kindQ", ["orth", "unit"])
 def test_mean_wasserstein_rank_untruncated(kindQ, get_mats, backend):
     """Full-rank commuting inputs, rank 2: keep the 2 largest components of
     s = mean_i sqrt(d_i); differs from the mean of rank-2 truncated inputs"""
@@ -766,7 +782,7 @@ def test_mean_wasserstein_rank_common_kernel(kind, get_mats):
     ones = xp.ones((n, 1), dtype=S.dtype, device=device(S))
     P = xp.eye(n, dtype=S.dtype, device=device(S)) - ones @ ones.T / n
     X = P @ S @ P
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="common kernel"):
         mean_wasserstein(X)
     M = mean_wasserstein(X, rank=n - 1, maxiter=500)
     assert M @ ones == approx(xp.zeros_like(ones))
