@@ -1161,8 +1161,9 @@ def _mean_wasserstein_fixed_rank(
         if crit == "step" and rank == n:
             # d_R(Y Y^H, Ynew Ynew^H) from singular values of Ynew^-1 Y,
             # more accurate than from the means on ill-conditioned matrices,
-            # infinite if init is singular
+            # very large if init is singular
             s = xp.linalg.svdvals(xp.linalg.solve(Ynew, Y))
+            s = xp.clip(s, xp.finfo(s.dtype).tiny, None)
             crit_val = 2 * xp.linalg.vector_norm(xp.log(s))
         else:
             crit_val = _compute_crit(
