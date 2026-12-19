@@ -256,8 +256,9 @@ def test_mean_default_scale(kind, scale, mean, get_mats):
 ])
 def test_mean_crit_step(mean, tol, get_mats):
     """The mean stops at the first iterate whose affine-invariant distance to
-    the previous one, the step length, is below tol, see #537"""
-    X = get_mats(10, 4, "spd")
+    the previous one, the step length, is below tol, see #537. Matrices are
+    scaled, so that a criterion with a unit stops at another iterate"""
+    X = 1e3 * get_mats(10, 4, "spd")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         Ms = [mean(X, tol=0, maxiter=k) for k in range(20)]
