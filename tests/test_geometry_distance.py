@@ -9,7 +9,9 @@ import numpy as np
 import pytest
 from scipy.spatial.distance import mahalanobis
 
-from conftest import to_backend, approx, assert_array_almost_equal
+from conftest import (
+    approx, assert_array_almost_equal, to_backend, to_numpy,
+)
 from pyriemann.geometry.base import logm, invsqrtm, _eigvalsh
 from pyriemann.geometry.distance import (
     distance_chol,
@@ -340,6 +342,7 @@ def test_distance_poweuclid_squared_known():
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 def test_distance_riemann_implementations(kind, get_mats):
+    from scipy.linalg import logm as logm_gen
     n_channels = 6
     A, B = get_mats(2, n_channels, kind)
     xp = get_namespace(A)
@@ -352,8 +355,14 @@ def test_distance_riemann_implementations(kind, get_mats):
 
     # Eq(2.9) in [Moakher2005]: middle part is incorrect
     # https://math.stackexchange.com/a/4137208
-    d2 = xp.linalg.norm(logm(xp.linalg.solve(A, B)), ord="fro")
-    assert not d2 == d
+    # A^-1 B is not symmetric: generic logm of SciPy, on NumPy arrays
+    A, B = to_numpy(A), to_numpy(B)
+    logAB = logm_gen(np.linalg.solve(A, B))
+    d2 = np.linalg.norm(logAB, ord="fro")
+    assert d2 != approx(d)
+
+    d3 = np.sqrt(np.real(np.trace(logAB @ logAB)))
+    assert d3 == approx(d)
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
