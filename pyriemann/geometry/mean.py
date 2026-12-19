@@ -1039,8 +1039,7 @@ def mean_riemann(X, *, tol=10e-9, maxiter=50, init=None, sample_weight=None):
 
 @_vectorize_nd(n_axes=3)
 def mean_thompson(
-    X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None,
-    crit="absolute",
+    X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None, crit="step",
 ):
     r"""Mean of SPD/HPD matrices according to the Thompson metric.
 
@@ -1067,7 +1066,7 @@ def mean_thompson(
         If None, the weighted Euclidean mean is used.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
-    crit : {"absolute", "relative", "step"}, default="absolute"
+    crit : {"absolute", "relative", "step"}, default="step"
         Stopping criterion compared to ``tol``: Frobenius norm of the update
         of the mean between two passes if "absolute", divided by the
         Frobenius norm of the previous mean if "relative", affine-invariant
@@ -1089,7 +1088,7 @@ def mean_thompson(
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
         Use parameter ``sample_weight``.
-        Add parameter ``crit``.
+        Add parameter ``crit``, ``"step"`` by default.
 
     See Also
     --------

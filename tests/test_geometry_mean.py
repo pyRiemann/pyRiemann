@@ -234,6 +234,7 @@ def test_mean_crit_scale(kind, scale, crit, mean, get_mats):
 @pytest.mark.parametrize("scale", [1e-12, 1e6])
 @pytest.mark.parametrize("mean", [
     mean_logdet,
+    mean_thompson,
 ])
 def test_mean_default_scale(kind, scale, mean, get_mats):
     """Default criteria make the means equivariant to scale, see #537"""
