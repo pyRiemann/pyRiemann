@@ -777,7 +777,7 @@ def mean_logeuclid(X, sample_weight=None, **kwargs):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_power(X, p, *, sample_weight=None, zeta=10e-10, maxiter=100,
+def mean_power(X, p, *, sample_weight=None, zeta=1e-8, maxiter=100,
                init=None):
     r"""Power mean of SPD/HPD matrices.
 
@@ -799,7 +799,7 @@ def mean_power(X, p, *, sample_weight=None, zeta=10e-10, maxiter=100,
         :func:`pyriemann.geometry.mean.mean_riemann`.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
-    zeta : float, default=10e-10
+    zeta : float, default=1e-8
         Stopping criterion.
     maxiter : int, default=100
         Maximum number of iterations.
@@ -823,6 +823,8 @@ def mean_power(X, p, *, sample_weight=None, zeta=10e-10, maxiter=100,
         Add parameter ``init``.
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Change default value of ``zeta``.
 
     See Also
     --------
