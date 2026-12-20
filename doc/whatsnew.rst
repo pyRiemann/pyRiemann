@@ -212,7 +212,7 @@ v0.13.dev
   :func:`pyriemann.geometry.mean.mean_thompson` and :func:`pyriemann.geometry.mean.mean_wasserstein`,
   ``"step"`` by default, to stop on the affine-invariant distance between successive iterates,
   change default values of ``tol``, ``maxiter`` and ``zeta`` of iterative means as recommended by the
-  `benchmark of means <https://github.com/pyRiemann/benchmark_mean/releases/tag/report-2026-12-19>`_,
+  `benchmark of means <https://github.com/pyRiemann/benchmark_mean/releases/tag/report-2026-12-20>`_,
   and compute the full-rank Wasserstein mean as the fixed-rank mean of rank n.
   :pr:`537` by :user:`sylvchev`
 
