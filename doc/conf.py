@@ -81,6 +81,8 @@ extensions = [
     'sphinx_design',
     'sphinx_gallery.gen_gallery',
 ]
+
+
 def linkcode_resolve(domain, info):
     """Link an object of the API to its source on GitHub.
 
