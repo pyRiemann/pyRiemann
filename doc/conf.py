@@ -227,10 +227,9 @@ html_theme_options = {
     },
     "sidebar_hide_name": False,
     "navigation_with_keys": True,
-    "top_of_page_button": "edit",
-    "source_repository": "https://github.com/pyRiemann/pyRiemann",
-    "source_branch": "master",
-    "source_directory": "doc/",
+    # the view and edit buttons point to the reST source of each page, which
+    # does not exist in the repository for the API and the examples
+    "top_of_page_buttons": [],
 }
 
 html_title = f"{project} {version}"
