@@ -8,7 +8,7 @@ from mne.io import RawArray
 import numpy as np
 
 
-DATASET_URL = "https://zenodo.org/record/2392979/files/"
+DATASET_URL = "https://zenodo.org/records/2392979/files/"
 
 SSVEP_HASHES = {
     "subject01_run1_raw.fif": "md5:e33a589abce842bf676dd881d9f4a9b0",
