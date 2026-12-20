@@ -12,6 +12,7 @@
 # All configuration values have a default; values that are commented out
 # serve to show the default.
 
+import inspect
 import sys
 import os
 from datetime import datetime
@@ -73,13 +74,45 @@ extensions = [
     'sphinx.ext.intersphinx',
     'sphinx.ext.mathjax',
     'sphinx.ext.todo',
-    'sphinx.ext.viewcode',
+    'sphinx.ext.linkcode',
     'numpydoc',
     'sphinx_issues',
     'sphinx_copybutton',
     'sphinx_design',
     'sphinx_gallery.gen_gallery',
 ]
+def linkcode_resolve(domain, info):
+    """Link an object of the API to its source on GitHub.
+
+    The link points to the tag of a release, and to master for a dev version.
+    """
+    if domain != "py" or not info["module"]:
+        return None
+    obj = sys.modules.get(info["module"])
+    for part in info["fullname"].split("."):
+        obj = getattr(obj, part, None)
+    if isinstance(obj, property):
+        obj = obj.fget
+    try:
+        obj = inspect.unwrap(obj)
+        path = inspect.getsourcefile(obj)
+        lines, start = inspect.getsourcelines(obj)
+    except (TypeError, OSError):
+        return None
+    root = os.path.dirname(os.path.dirname(pyriemann.__file__))
+    path = os.path.relpath(path, root)
+    # outside pyriemann (inherited methods), or the wrapper of a deprecated
+    # function, which does not keep the wrapped one
+    if not path.startswith("pyriemann") or path.endswith("_docs.py"):
+        return None
+    version = pyriemann.__version__
+    ref = "master" if "dev" in version else f"v{version}"
+    return (
+        f"https://github.com/pyRiemann/pyRiemann/blob/{ref}/{path}"
+        f"#L{start}-L{start + len(lines) - 1}"
+    )
+
+
 plot_include_source = True
 plot_formats = [("png", 90)]
 plot_html_show_formats = False
