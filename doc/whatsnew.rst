@@ -208,6 +208,11 @@ v0.13.dev
   API descriptions were unreadable.
   :pr:`542` by :user:`bkowshik`
 
+- Fix the build of the documentation, broken since the Zenodo URL of the
+  SSVEP examples is refused, link the source code of the API to GitHub,
+  and remove the view and edit buttons of the pages.
+  :pr:`547` by :user:`sylvchev`
+
 v0.12 (July 2026)
 -----------------
 
