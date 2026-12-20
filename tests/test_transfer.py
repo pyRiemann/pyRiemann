@@ -87,6 +87,25 @@ def test_encode_decode_domains(rndstate):
     assert (domain == d_dec).all()
 
 
+def test_encode_decode_domains_slash(rndstate):
+    """Test encoding and decoding of domain names containing a slash"""
+    n_matrices, n_channels = 4, 2
+    X = make_matrices(n_matrices, n_channels, "spd", rs=rndstate)
+    y = np.array(["left_hand", "right_hand", "left_hand", "right_hand"])
+    domain = np.array(2 * ["lab1/s1"] + 2 * ["lab2/s1"])
+
+    X_enc, y_enc = encode_domains(X, y, domain)
+    assert y_enc[0] == "lab1/s1/left_hand"
+
+    _, y_dec, d_dec = decode_domains(X_enc, y_enc)
+    assert (y == y_dec).all()
+    assert (domain == d_dec).all()
+
+    tlc = TLCenter(target_domain="lab2/s1").fit(X_enc, y_enc)
+    assert set(tlc.centers_) == {"lab1/s1", "lab2/s1"}
+    assert tlc.transform(X_enc).shape == X.shape
+
+
 @pytest.mark.parametrize(
     "cv",
     [
