@@ -173,7 +173,7 @@ def mean_ale(X, *, tol=1e-8, maxiter=100, sample_weight=None, init=None):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
+def mean_alm(X, *, tol=1e-8, maxiter=50, sample_weight=None):
     r"""Ando-Li-Mathias (ALM) mean of SPD/HPD matrices.
 
     Ando-Li-Mathias (ALM) mean is a geometric mean computed recursively,
@@ -190,14 +190,14 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
-    tol : float, default=1e-14
+    tol : float, default=1e-8
         Tolerance to stop the iterations, on the largest distance of the
         iterates to their mean, relative to the norm of the mean, in
         Frobenius norm.
 
         .. versionchanged:: 0.13
             Stop when all iterates are close to their mean.
-    maxiter : int, default=100
+    maxiter : int, default=50
         Maximum number of iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Ignored, because no weighted ALM mean is implemented: a warning is
@@ -222,6 +222,7 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
         Correct non-convergence path.
         Ignore parameter ``sample_weight``.
         Change stopping criterion, see ``tol`` description.
+        Change default values of ``tol`` and ``maxiter``.
 
     See Also
     --------
@@ -269,7 +270,7 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
+def mean_bmp(X, *, tol=1e-8, maxiter=50, sample_weight=None):
     """Bini-Meini-Poloni (BMP) mean of SPD/HPD matrices.
 
     Bini-Meini-Poloni (BMP) mean is a geometric mean computed recursively [1]_.
@@ -278,7 +279,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
-    tol : float, default=1e-7
+    tol : float, default=1e-8
         Tolerance to stop the outer iterations, on the largest distance of
         the iterates to their mean, relative to the norm of the mean, in
         Frobenius norm.
@@ -302,6 +303,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
         Correct non-convergence path.
         Correct weighted mean.
         Change stopping criterion, see ``tol`` description.
+        Change default value of ``tol``.
 
     See Also
     --------
@@ -351,7 +353,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
 
 
 @_vectorize_nd(n_axes=3)
-def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
+def mean_cheap(X, *, tol=1e-8, maxiter=50, sample_weight=None, **kwargs):
     """Cheap mean of SPD/HPD matrices.
 
     Cheap mean is computed as described in [1]_ [2]_.
@@ -360,7 +362,7 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
-    tol : float, default=1e-7
+    tol : float, default=1e-8
         Tolerance to stop the iterations, on the largest distance of the
         iterates to their mean, relative to the norm of the mean, in
         Frobenius norm.
@@ -386,6 +388,7 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
         Correct non-convergence path.
         Add parameter ``sample_weight``.
         Change stopping criterion, see ``tol`` description.
+        Change default value of ``tol``.
 
     See Also
     --------
