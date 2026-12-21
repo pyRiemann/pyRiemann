@@ -67,7 +67,9 @@ def download_data(subject=1, session=1):
     """
     fname = f"subject{subject:02d}_run{session + 1}_raw.fif"
     url = f"{DATASET_URL}{fname}"
-    archive_name = url.split("/")[-4:]
+    # local path of the legacy URL zenodo.org/record/..., where cached copies
+    # of the data are, as in the documentation build
+    archive_name = ["record", "2392979", "files", fname]
     dataset_params = {
         "dataset_name": "ssvep",
         "archive_name": "/".join(archive_name),
