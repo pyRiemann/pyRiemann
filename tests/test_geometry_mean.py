@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.stats import hmean, gmean as gmean_sp
 
-from conftest import to_backend, approx, assert_array_equal
+from conftest import to_backend, to_numpy, approx, assert_array_equal
 from pyriemann.geometry.base import ctranspose, expm, invsqrtm, logm, sqrtm
 from pyriemann.geometry.distance import distance_riemann
 from pyriemann.geometry.geodesic import geodesic_riemann
@@ -589,6 +589,28 @@ def test_mean_geo_3mats(kind, mean, get_mats):
     if mean is mean_cheap:
         pytest.skip()
     assert M == approx(mean_riemann(X), abs=1e-6, rel=1e-3)
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+@pytest.mark.parametrize("mean", [mean_bmp, mean_cheap])
+def test_mean_weight_zero_first(kind, mean, get_mats, rndstate, backend):
+    """Setting the first weight to 0 is like not passing the matrix, within
+    tol, though the first iterate of mean_bmp stops moving after one
+    iteration"""
+    n_matrices, n_channels, tol = 4, 4, 1e-10
+    X = get_mats(
+        n_matrices, n_channels, kind, evals_low=1e-3, evals_high=1e3,
+    )
+    weights = 1 + rndstate.rand(n_matrices)
+    weights[0] = 0
+    weights = to_backend(weights, backend)
+
+    M1 = to_numpy(mean(X[1:], sample_weight=weights[1:], tol=1e-12))
+    M2 = to_numpy(mean(X, sample_weight=weights, tol=tol))
+    assert (
+        np.linalg.norm(M2 - M1, ord="fro")
+        < tol * np.linalg.norm(M1, ord="fro")
+    )
 
 
 @pytest.mark.numpy_only

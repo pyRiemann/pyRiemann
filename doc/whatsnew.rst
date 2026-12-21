@@ -208,6 +208,13 @@ v0.13.dev
   API descriptions were unreadable.
   :pr:`542` by :user:`bkowshik`
 
+- Correct the stopping criterion of :func:`pyriemann.geometry.mean.mean_alm`,
+  :func:`pyriemann.geometry.mean.mean_bmp` and :func:`pyriemann.geometry.mean.mean_cheap`,
+  which now stop when all the iterates are within ``tol`` of their mean, and no longer
+  when the first iterate stops moving, which happened after one iteration of
+  :func:`pyriemann.geometry.mean.mean_bmp` with a zero first weight.
+  :pr:`534` by :user:`sylvchev`
+
 - Add parameter ``crit`` to :func:`pyriemann.geometry.mean.mean_logdet`,
   :func:`pyriemann.geometry.mean.mean_thompson` and :func:`pyriemann.geometry.mean.mean_wasserstein`,
   ``"step"`` by default, to stop on the affine-invariant distance between successive iterates
