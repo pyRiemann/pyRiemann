@@ -220,12 +220,23 @@ v0.13.dev
   and remove the view and edit buttons of the pages.
   :pr:`547` by :user:`sylvchev`
 
+- Follow the ``expl_var`` convention of :class:`pyriemann.preprocessing.Whitening`
+  in :class:`pyriemann.transfer.TLRotate`, which only changes the number of
+  components at exact ties. :pr:`550` by :user:`sylvchev`
+
 - Correct :func:`pyriemann.transfer.decode_domains`, which returned only the
   part after the last ``/`` of a domain name, so that the domains ``lab1/s1``
   and ``lab2/s1`` were merged into ``s1``. Domain names that contain ``/`` are
   now kept whole. Code that passed the truncated name as ``target_domain`` or
   as a key of ``domain_weight`` must pass the full name.
   :pr:`548` by :user:`M-Colley`
+
+- Return Hermitian matrices from :func:`pyriemann.geometry.mean.mean_harmonic`,
+  :func:`pyriemann.geometry.mean.mean_logdet` and :func:`pyriemann.geometry.mean.mean_power`
+  with ``p > 0``. Their inverses, computed with ``solve``, had an antisymmetric part
+  growing with the condition number, which biased the functions reading one triangle
+  of their inputs, such as :func:`pyriemann.geometry.distance.distance_riemann`.
+  :pr:`546` by :user:`sylvchev`
 
 v0.12 (July 2026)
 -----------------
