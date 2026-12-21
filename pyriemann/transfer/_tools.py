@@ -80,8 +80,7 @@ def decode_domains(X_enc, y_enc):
     -----
     .. versionadded:: 0.4
     .. versionchanged:: 0.13
-        Domain names that contain ``/`` are kept whole. Before, only the last
-        part after a ``/`` was returned.
+        Allow domain names to contain ``/``.
     """
     y, domain = [], []
     for y_enc_ in y_enc:
