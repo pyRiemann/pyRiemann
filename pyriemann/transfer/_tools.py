@@ -85,6 +85,10 @@ def decode_domains(X_enc, y_enc):
     """
     y, domain = [], []
     for y_enc_ in y_enc:
+        if "/" not in y_enc_:
+            raise ValueError(
+                f"Label {y_enc_!r} has no domain, see encode_domains"
+            )
         domain_, y_ = y_enc_.rsplit("/", 1)
         domain.append(domain_)
         y.append(y_)

@@ -106,6 +106,17 @@ def test_encode_decode_domains_slash(rndstate):
     assert tlc.transform(X_enc).shape == X.shape
 
 
+def test_decode_domains_missing_separator():
+    """Test the error for a label without encoded domain information."""
+    X = np.eye(2)[None, :, :]
+    y = np.array(["left_hand"])
+    message = "has no domain, see encode_domains"
+
+    with pytest.raises(ValueError, match=message) as exc:
+        decode_domains(X, y)
+    assert repr(y[0]) in str(exc.value)
+
+
 @pytest.mark.parametrize(
     "cv",
     [
