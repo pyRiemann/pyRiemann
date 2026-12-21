@@ -215,6 +215,11 @@ v0.13.dev
   :func:`pyriemann.geometry.mean.mean_bmp` with a zero first weight.
   :pr:`534` by :user:`sylvchev`
 
+- Fix the build of the documentation, broken since the Zenodo URL of the
+  SSVEP examples is refused, link the source code of the API to GitHub,
+  and remove the view and edit buttons of the pages.
+  :pr:`547` by :user:`sylvchev`
+
 v0.12 (July 2026)
 -----------------
 
