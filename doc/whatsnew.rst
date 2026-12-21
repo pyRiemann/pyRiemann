@@ -185,7 +185,7 @@ v0.13.dev
   correct :func:`pyriemann.geometry.mean.mean_cheap`, whose results change even without weights, and add its parameter ``sample_weight``,
   and raise a ``ValueError`` when sample weights sum up to zero.
   :pr:`529` by :user:`qbarthelemy`
-  
+
 - Enhance :func:`pyriemann.geometry.mean.mean_wasserstein` adding parameter ``rank`` to
   compute a fixed-rank Wasserstein mean of SPSD/HPSD matrices.
   :pr:`526` by :user:`sylvchev`
@@ -207,6 +207,13 @@ v0.13.dev
 - Correct colors of the documentation in dark mode, where code blocks and
   API descriptions were unreadable.
   :pr:`542` by :user:`bkowshik`
+
+- Correct the stopping criterion of :func:`pyriemann.geometry.mean.mean_alm`,
+  :func:`pyriemann.geometry.mean.mean_bmp` and :func:`pyriemann.geometry.mean.mean_cheap`,
+  which now stop when all the iterates are within ``tol`` of their mean, and no longer
+  when the first iterate stops moving, which happened after one iteration of
+  :func:`pyriemann.geometry.mean.mean_bmp` with a zero first weight.
+  :pr:`534` by :user:`sylvchev`
 
 v0.12 (July 2026)
 -----------------
