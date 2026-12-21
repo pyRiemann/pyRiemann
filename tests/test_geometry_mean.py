@@ -892,6 +892,21 @@ def test_mean_wasserstein_rank_common_kernel(kind, get_mats):
     assert int(xp.sum(ev > 1e-8 * xp.max(ev))) == n - 1
 
 
+def test_mean_wasserstein_rank_crit_step_slow():
+    """PSD inputs, slow linear convergence: the relative step underestimates
+    the error left, the step corrected by its contraction does not, see #537
+    """
+    rs = np.random.RandomState(1)
+    n_matrices, n = 3, 4
+    Y = rs.randn(n_matrices, n, n - 1) * np.sqrt(np.logspace(0, 4, n - 1))
+    X = Y @ Y.transpose(0, 2, 1)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        expected = mean_wasserstein(X, rank=n - 1, tol=0, maxiter=4000)
+    M = mean_wasserstein(X, rank=n - 1, tol=1e-8)
+    assert np.linalg.norm(M - expected) <= 2e-8 * np.linalg.norm(expected)
+
+
 def test_mean_wasserstein_rank_error(get_mats):
     X = get_mats(3, 4, "spd")
     for rank in [0, 5]:

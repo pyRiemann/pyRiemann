@@ -1155,11 +1155,12 @@ def _mean_wasserstein_fixed_rank(
     n = X.shape[-1]
     Yx = _fixed_rank_factor(X, n)
     Y = _fixed_rank_factor(init, rank)
+    step_prev = None
     for _ in range(maxiter):
         Ynew = xp.tensordot(
             sample_weight, _closest_representative(Yx, Y), axes=([0], [0])
         )
-        if crit == "step" and rank == n:
+        if crit == "step":
             # d_R(Y Y^H, Ynew Ynew^H) from singular values of Ynew^-1 Y,
             # more accurate than from the means on ill-conditioned matrices,
             # very large if init is singular
@@ -1170,6 +1171,17 @@ def _mean_wasserstein_fixed_rank(
             crit_val = _compute_crit(
                 Ynew - Y, None if crit == "absolute" else Y
             )
+        if crit == "step_bw":
+            # the mean of PSD matrices can converge linearly and slowly: the
+            # relative step shrinking by rho per iteration, the error left is
+            # about rho / (1 - rho) times the step
+            step, crit_val = crit_val, xp.inf
+            if step == 0:
+                crit_val = 0
+            elif step_prev is not None and step < step_prev:
+                rho = step / step_prev
+                crit_val = rho / (1 - rho) * step
+            step_prev = step
         Y = Ynew
         if crit_val <= tol:
             break
@@ -1181,7 +1193,7 @@ def _mean_wasserstein_fixed_rank(
 
 @_vectorize_nd(n_axes=3)
 def mean_wasserstein(
-    X, tol=1e-8, maxiter=500, init=None, sample_weight=None, rank=None,
+    X, tol=1e-8, maxiter=2500, init=None, sample_weight=None, rank=None,
     crit="step",
 ):
     r"""Mean of SPSD/HPSD matrices according to the Wasserstein metric.
@@ -1198,7 +1210,7 @@ def mean_wasserstein(
         Set of SPSD/HPSD matrices.
     tol : float, default=1e-8
         Tolerance to stop the gradient descent.
-    maxiter : int, default=500
+    maxiter : int, default=2500
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
         A SPD/HPD matrix used to initialize the gradient descent.
@@ -1231,7 +1243,9 @@ def mean_wasserstein(
         Riemannian distance between the two means for the full-rank mean,
         when a matrix with positive weight is positive definite, which makes
         the mean positive definite; otherwise the mean can be singular, as a
-        mean of rank r < n, and the relative criterion is used.
+        mean of rank r < n, and the relative criterion is multiplied by
+        rho / (1 - rho), with rho its ratio to the previous one: the error
+        left by a linear convergence of rate rho, slow on singular inputs.
         Only the relative and step criteria are invariant to the scale of
         matrices.
 
@@ -1301,7 +1315,9 @@ def mean_wasserstein(
             if not xp.any(
                 (eigvals[:, 0] > eps * eigvals[:, -1]) & (sample_weight > 0)
             ):
-                crit = "relative"
+                crit = "step_bw"
+    elif crit == "step":
+        crit = "step_bw"
     if init is not None:
         M = check_init(init, n, like=X)
 
