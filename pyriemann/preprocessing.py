@@ -7,6 +7,7 @@ from sklearn.base import BaseEstimator, TransformerMixin
 from .geometry.base import sqrtm, invsqrtm
 from .geometry.geodesic import geodesic
 from .geometry.mean import gmean
+from .utils._base import _get_index_cum
 
 
 class Whitening(TransformerMixin, BaseEstimator):
@@ -157,11 +158,7 @@ class Whitening(TransformerMixin, BaseEstimator):
             if self.verbose:
                 print("Cumulative explained variance: \n %r"
                       % cum_expl_var)
-            self.n_components_ = min(
-                int(np.searchsorted(cum_expl_var, dim_red_val, side="right"))
-                + 1,
-                X.shape[-1],
-            )
+            self.n_components_ = _get_index_cum(cum_expl_var, dim_red_val)
 
         elif dim_red_key == "max_cond":
             if dim_red_val <= 1:

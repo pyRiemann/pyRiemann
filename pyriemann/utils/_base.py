@@ -6,6 +6,28 @@ from sklearn.base import ClassifierMixin, ClusterMixin, TransformerMixin
 from ..geometry.mean import gmean
 
 
+def _get_index_cum(cum_val, val):
+    """Number of first elements whose cumulative ratio is above a value.
+
+    Smallest k such that ``cum_val[k - 1] > val``, as in scikit-learn PCA,
+    capped at ``len(cum_val)``, the size reached when ``val >= 1``.
+
+    Parameters
+    ----------
+    cum_val : ndarray, shape (n,)
+        Non-decreasing cumulative ratio, ending at 1.
+    val : float
+        Value in (0, 1].
+
+    Returns
+    -------
+    n_comps : int
+        Number of first elements to keep.
+    """
+    n_comps = int(np.searchsorted(cum_val, val, side="right")) + 1
+    return min(n_comps, len(cum_val))
+
+
 class SpdTransfMixin(TransformerMixin):
     """TransformerMixin for SPD matrices"""
 

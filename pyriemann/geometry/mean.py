@@ -9,7 +9,9 @@ import numpy as np
 from ._backend import diag_indices, nanmean, tril_indices
 from ._check import check_function, check_init, check_weights
 from .ajd import ajd_pham
-from .base import ctranspose, sqrtm, invsqrtm, logm, expm, powm, _vectorize_nd
+from .base import (
+    ctranspose, sqrtm, invsqrtm, logm, expm, powm, _symmetrize, _vectorize_nd,
+)
 from .distance import distance_riemann
 from .geodesic import geodesic_riemann, geodesic_thompson
 from .tangentspace import log_map_wasserstein, exp_map_wasserstein
@@ -26,6 +28,22 @@ def _mean_riemann_2mats(X, sample_weight):
     first to the second matrix is the weight of the second one.
     """
     return geodesic_riemann(X[0], X[1], alpha=sample_weight[1])
+
+
+def _spread(M):
+    """Private function for the stopping criterion of the recursive means.
+
+    Largest distance of the iterates to their mean, which the means return,
+    relative to the norm of this mean, in Frobenius norm. It checks all the
+    iterates, not the first one only, which stops moving after one
+    iteration of mean_bmp when its weight is zero.
+    """
+    xp = get_namespace(M)
+    M_mean = xp.mean(M, axis=0)
+    return (
+        xp.max(xp.linalg.matrix_norm(M - M_mean, ord="fro"))
+        / xp.linalg.matrix_norm(M_mean, ord="fro")
+    )
 
 
 @_vectorize_nd(n_axes=3)
@@ -129,7 +147,12 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
     tol : float, default=1e-14
-        Tolerance to stop the gradient descent.
+        Tolerance to stop the iterations, on the largest distance of the
+        iterates to their mean, relative to the norm of the mean, in
+        Frobenius norm.
+
+        .. versionchanged:: 0.13
+            Stop when all iterates are close to their mean.
     maxiter : int, default=100
         Maximum number of iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
@@ -154,6 +177,7 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
     .. versionchanged:: 0.13
         Correct non-convergence path.
         Ignore parameter ``sample_weight``.
+        Change stopping criterion, see ``tol`` description.
 
     See Also
     --------
@@ -190,10 +214,7 @@ def mean_alm(X, *, tol=1e-14, maxiter=100, sample_weight=None):
             not_i = np.mod(np.arange(i, i + n_matrices - 1) + 1, n_matrices)
             Mnew[i] = mean_alm(M[not_i], tol=tol, maxiter=maxiter)
 
-        crit = (
-            xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
-            / xp.linalg.matrix_norm(M[0], ord=2)
-        )
+        crit = _spread(Mnew)
         M = Mnew
         if crit < tol:
             break
@@ -214,7 +235,12 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
     tol : float, default=1e-7
-        Tolerance to stop the outer iteration.
+        Tolerance to stop the outer iterations, on the largest distance of
+        the iterates to their mean, relative to the norm of the mean, in
+        Frobenius norm.
+
+        .. versionchanged:: 0.13
+            Stop when all iterates are close to their mean.
     maxiter : int, default=50
         Maximum number of outer iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
@@ -231,6 +257,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
     .. versionchanged:: 0.13
         Correct non-convergence path.
         Correct weighted mean.
+        Change stopping criterion, see ``tol`` description.
 
     See Also
     --------
@@ -269,10 +296,7 @@ def mean_bmp(X, *, tol=1e-7, maxiter=50, sample_weight=None):
                 alpha=xp.sum(sample_weight[not_i]),
             )
 
-        crit = (
-            xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
-            / xp.linalg.matrix_norm(M[0], ord=2)
-        )
+        crit = _spread(Mnew)
         M = Mnew
         if crit < tol:
             break
@@ -293,7 +317,12 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
     tol : float, default=1e-7
-        Tolerance to stop the gradient descent.
+        Tolerance to stop the iterations, on the largest distance of the
+        iterates to their mean, relative to the norm of the mean, in
+        Frobenius norm.
+
+        .. versionchanged:: 0.13
+            Stop when all iterates are close to their mean.
     maxiter : int, default=50
         Maximum number of iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
@@ -312,6 +341,7 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
     .. versionchanged:: 0.13
         Correct non-convergence path.
         Add parameter ``sample_weight``.
+        Change stopping criterion, see ``tol`` description.
 
     See Also
     --------
@@ -347,10 +377,7 @@ def mean_cheap(X, *, tol=1e-7, maxiter=50, sample_weight=None, **kwargs):
                 sample_weight=sample_weight,
             ) @ M12[i]
 
-        crit = (
-            xp.linalg.matrix_norm(Mnew[0] - M[0], ord=2)
-            / xp.linalg.matrix_norm(M[0], ord=2)
-        )
+        crit = _spread(Mnew)
         M = Mnew
         if crit < tol:
             break
@@ -487,7 +514,8 @@ def mean_harmonic(X, sample_weight=None, **kwargs):
     eye_n = xp.eye(X.shape[-1], dtype=X.dtype, device=xpd(X))
     X_inv = xp.linalg.solve(X, eye_n)
     M_inv = mean_euclid(X_inv, sample_weight=sample_weight)
-    M = xp.linalg.solve(M_inv, eye_n)
+    # the inverse computed by solve is not exactly Hermitian
+    M = _symmetrize(xp.linalg.solve(M_inv, eye_n))
     return M
 
 
@@ -662,7 +690,8 @@ def mean_logdet(X, *, tol=10e-5, maxiter=50, init=None, sample_weight=None):
     for _ in range(maxiter):
         X_inv = xp.linalg.solve(0.5 * X + 0.5 * M, eye_n)
         J = xp.tensordot(sample_weight, X_inv, axes=([0], [0]))
-        Mnew = xp.linalg.solve(J, eye_n)
+        # the inverse computed by solve is not exactly Hermitian
+        Mnew = _symmetrize(xp.linalg.solve(J, eye_n))
 
         crit = xp.linalg.matrix_norm(Mnew - M, ord="fro")
         M = Mnew
@@ -783,8 +812,8 @@ def mean_power(X, p, *, sample_weight=None, zeta=10e-10, maxiter=100,
     .. [2] `Fixed Point Algorithms for Estimating Power Means of Positive
         Definite Matrices
         <https://hal.archives-ouvertes.fr/hal-01500514>`_
-        M. Congedo, A. Barachant, and R. Bhatia. IEEE Transactions on Signal
-        Processing, Volume 65, Issue 9, pp.2211-2220, May 2017
+        M. Congedo, A. Barachant, and E. Kharati Koopaei. IEEE Transactions
+        on Signal Processing, Volume 65, Issue 9, pp.2211-2220, May 2017
     """
     xp = get_namespace(X)
     if not isinstance(p, (int, float)):
@@ -836,7 +865,8 @@ def mean_power(X, p, *, sample_weight=None, zeta=10e-10, maxiter=100,
 
     M = ctranspose(K) @ K
     if p > 0:
-        M = xp.linalg.solve(M, eye_n)
+        # the inverse computed by solve is not exactly Hermitian
+        M = _symmetrize(xp.linalg.solve(M, eye_n))
 
     return M
 

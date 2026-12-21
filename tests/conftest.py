@@ -101,14 +101,14 @@ def rndstate():
 
 @pytest.fixture
 def get_mats(rndstate, backend):
-    def _gen_mat(n_matrices, n_dim, kind):
+    def _gen_mat(n_matrices, n_dim, kind, **kwargs):
         if isinstance(n_matrices, int):
             X = make_matrices(n_matrices, n_dim, kind, rndstate,
-                              return_params=False)
+                              return_params=False, **kwargs)
         else:
             n_total = np.prod(n_matrices, dtype=int)
             Xflat = make_matrices(n_total, n_dim, kind, rndstate,
-                                  return_params=False)
+                                  return_params=False, **kwargs)
             X = Xflat.reshape(*n_matrices, n_dim, n_dim)
         return to_backend(X, backend)
 
