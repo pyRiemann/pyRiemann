@@ -30,7 +30,7 @@ from pyriemann.geometry.mean import (
     maskedmean_riemann,
     nanmean_riemann,
 )
-from pyriemann.geometry.test import is_sym_pos_def
+from pyriemann.geometry.test import is_hermitian, is_sym_pos_def
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
@@ -54,7 +54,9 @@ from pyriemann.geometry.test import is_sym_pos_def
 def test_mean(kind, mean, get_mats):
     n_matrices, n_channels = 5, 3
     X = get_mats(n_matrices, n_channels, kind)
-    assert mean(X).shape == (n_channels, n_channels)
+    M = mean(X)
+    assert M.shape == (n_channels, n_channels)
+    assert is_hermitian(M)
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
@@ -216,7 +218,11 @@ def test_mean_convergence_path(mean, get_mats):
     ]
 )
 def test_mean_hermitian(kind, mean, get_mats):
-    """Means computed with solve return Hermitian matrices"""
+    """Means computed with solve return exactly Hermitian matrices
+
+    is_hermitian, checked in test_mean, has a tolerance that their
+    antisymmetric part, about 1e-17 without symmetrization, passes.
+    """
     n_matrices, n_channels = 5, 4
     X = get_mats(n_matrices, n_channels, kind)
     M = mean(X)
