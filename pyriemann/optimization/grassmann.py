@@ -6,6 +6,7 @@ import numpy as np
 
 from ..geometry.base import invsqrtm, logm, sqrtm
 from ..geometry.distance import distance
+from ..utils._base import _get_index_cum
 from ..utils._check import check_weights
 
 
@@ -288,8 +289,11 @@ def _get_rotation_tangentspace(X_source, X_target, expl_var):
     expl_var : float
         Dimension reduction applied to the cross product matrix during
         Procrustes analysis.
-        If float in (0,1], percentage of variance that needs to be explained.
+        If float in (0,1], the number of components is the smallest one
+        whose cumulative explained variance is strictly greater than
+        ``expl_var``, as in :class:`pyriemann.preprocessing.Whitening`.
         Else, number of components.
+        In both cases, it is capped at ``n``.
 
     Returns
     -------
@@ -302,6 +306,8 @@ def _get_rotation_tangentspace(X_source, X_target, expl_var):
     .. versionadded:: 0.8
     .. versionchanged:: 0.13
         Correct rotation estimation.
+        Follow the convention of :class:`pyriemann.preprocessing.Whitening`
+        for ``expl_var``, which only changes the result at exact ties.
 
     References
     ----------
@@ -319,9 +325,9 @@ def _get_rotation_tangentspace(X_source, X_target, expl_var):
     u, s, vh = np.linalg.svd(C)
 
     if expl_var <= 1:
-        n_comps = np.sum(np.cumsum(s) < expl_var * np.sum(s)) + 1
+        n_comps = _get_index_cum(np.cumsum(s) / np.sum(s), expl_var)
     else:
-        n_comps = int(expl_var)
+        n_comps = min(int(expl_var), X_source.shape[1])
 
     u = u[:, :n_comps]
     vh = vh[:n_comps, :]

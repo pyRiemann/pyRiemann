@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.stats import hmean, gmean as gmean_sp
 
-from conftest import to_backend, approx
+from conftest import to_backend, to_numpy, approx, assert_array_equal
 from pyriemann.geometry.base import ctranspose, invsqrtm, logm, sqrtm
 from pyriemann.geometry.geodesic import geodesic_riemann
 from pyriemann.geometry.mean import (
@@ -30,7 +30,7 @@ from pyriemann.geometry.mean import (
     maskedmean_riemann,
     nanmean_riemann,
 )
-from pyriemann.geometry.test import is_sym_pos_def
+from pyriemann.geometry.test import is_hermitian, is_sym_pos_def
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
@@ -54,7 +54,9 @@ from pyriemann.geometry.test import is_sym_pos_def
 def test_mean(kind, mean, get_mats):
     n_matrices, n_channels = 5, 3
     X = get_mats(n_matrices, n_channels, kind)
-    assert mean(X).shape == (n_channels, n_channels)
+    M = mean(X)
+    assert M.shape == (n_channels, n_channels)
+    assert is_hermitian(M)
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
@@ -205,6 +207,26 @@ def test_mean_convergence_path(mean, get_mats):
     n_matrices, n_channels = 3, 2
     X = get_mats(n_matrices, n_channels, "spd")
     assert mean(X, tol=0) == approx(mean(X))
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+@pytest.mark.parametrize(
+    "mean", [
+        mean_harmonic,
+        mean_logdet,
+        pytest.param(partial(mean_power, p=0.5), id="mean_power"),
+    ]
+)
+def test_mean_hermitian(kind, mean, get_mats):
+    """Means computed with solve return exactly Hermitian matrices
+
+    is_hermitian, checked in test_mean, has a tolerance that their
+    antisymmetric part, about 1e-17 without symmetrization, passes.
+    """
+    n_matrices, n_channels = 5, 4
+    X = get_mats(n_matrices, n_channels, kind)
+    M = mean(X)
+    assert_array_equal(M, ctranspose(M))
 
 
 @pytest.mark.parametrize("params", [{"maxiter": 1}, {"tol": 0, "maxiter": 3}])
@@ -494,6 +516,28 @@ def test_mean_geo_3mats(kind, mean, get_mats):
     if mean is mean_cheap:
         pytest.skip()
     assert M == approx(mean_riemann(X), abs=1e-6, rel=1e-3)
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+@pytest.mark.parametrize("mean", [mean_bmp, mean_cheap])
+def test_mean_weight_zero_first(kind, mean, get_mats, rndstate, backend):
+    """Setting the first weight to 0 is like not passing the matrix, within
+    tol, though the first iterate of mean_bmp stops moving after one
+    iteration"""
+    n_matrices, n_channels, tol = 4, 4, 1e-10
+    X = get_mats(
+        n_matrices, n_channels, kind, evals_low=1e-3, evals_high=1e3,
+    )
+    weights = 1 + rndstate.rand(n_matrices)
+    weights[0] = 0
+    weights = to_backend(weights, backend)
+
+    M1 = to_numpy(mean(X[1:], sample_weight=weights[1:], tol=1e-12))
+    M2 = to_numpy(mean(X, sample_weight=weights, tol=tol))
+    assert (
+        np.linalg.norm(M2 - M1, ord="fro")
+        < tol * np.linalg.norm(M1, ord="fro")
+    )
 
 
 @pytest.mark.numpy_only
