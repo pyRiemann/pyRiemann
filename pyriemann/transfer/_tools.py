@@ -52,6 +52,7 @@ def decode_domains(X_enc, y_enc):
     encoding the domain information into the labels of the data.
     This method converts the data into its original form, with a separate data
     structure for labels and for domains.
+    Domain names can contain the character ``/``, but labels can not.
 
     Parameters
     ----------
@@ -78,12 +79,18 @@ def decode_domains(X_enc, y_enc):
     Notes
     -----
     .. versionadded:: 0.4
+    .. versionchanged:: 0.13
+        Allow domain names to contain ``/``.
     """
     y, domain = [], []
     for y_enc_ in y_enc:
-        y_dec_ = y_enc_.split("/")
-        domain.append(y_dec_[-2])
-        y.append(y_dec_[-1])
+        if "/" not in y_enc_:
+            raise ValueError(
+                f"Label {y_enc_!r} has no domain, see encode_domains"
+            )
+        domain_, y_ = y_enc_.rsplit("/", 1)
+        domain.append(domain_)
+        y.append(y_)
     return X_enc, np.array(y), np.array(domain)
 
 
