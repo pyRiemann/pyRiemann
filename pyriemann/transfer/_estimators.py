@@ -650,8 +650,11 @@ class TLRotate(TransformerMixin, BaseEstimator):
     expl_var : float, default=0.999
         For inputs in tangent space, dimension reduction applied to the cross
         product matrix during Procrustes analysis.
-        If float in (0,1], percentage of variance that needs to be explained.
+        If float in (0,1], the number of components is the smallest one
+        whose cumulative explained variance is strictly greater than
+        ``expl_var``, as in :class:`pyriemann.preprocessing.Whitening`.
         Else, number of components.
+        In both cases, it is capped at the number of features.
     n_components : int | "max", default=1
         For inputs in tangent space,
         parameter ``n_components`` used in ``sklearn.decomposition.PCA``.

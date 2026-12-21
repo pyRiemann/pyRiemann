@@ -91,6 +91,47 @@ def test_get_rotation_tangentspace(rndstate, expl_var):
     assert_array_almost_equal(X_source @ Q, X_target)
 
 
+@pytest.mark.parametrize("expl_var, n_comps", [
+    (0.5, 1),
+    (0.8, 3),
+    (0.9, 3),
+    (0.95, 4),
+    (1.0, 4),
+    (10, 4),
+])
+def test_get_rotation_tangentspace_expl_var(expl_var, n_comps):
+    """Test that expl_var follows the same convention as Whitening.
+
+    Eigenvalues [8, 4, 2, 1] give cumulative explained variances
+    [0.53, 0.8, 0.93, 1], so an exact tie happens at expl_var=0.8. As in
+    scikit-learn PCA, the kept ratio must be strictly greater than expl_var,
+    which gives 3 components. This is what Whitening has been doing since
+    #509, and previously _get_rotation_tangentspace returned 2 components.
+    """
+    lam = np.array([8.0, 4.0, 2.0, 1.0])
+    Q = _get_rotation_tangentspace(np.eye(4), np.diag(lam), expl_var)
+    assert Q.shape == (4, 4)
+    assert np.linalg.matrix_rank(Q) == n_comps
+
+
+def test_get_rotation_tangentspace_expl_var_matches_whitening():
+    """Test that expl_var selects the same number of components as Whitening.
+
+    Whitening is fitted on diagonal matrices, whose eigenvalues are exact, so
+    that the tie at 0.8 is exact on every platform.
+    """
+    from pyriemann.preprocessing import Whitening
+
+    lam = np.array([8.0, 4.0, 2.0, 1.0])
+    C = np.diag(lam)
+
+    for expl_var in (0.5, 0.8, 0.9, 0.95, 1.0):
+        Q = _get_rotation_tangentspace(np.eye(4), C, expl_var)
+        whit = Whitening(metric="euclid", dim_red={"expl_var": expl_var})
+        whit.fit(np.stack([C, C]))
+        assert np.linalg.matrix_rank(Q) == whit.n_components_
+
+
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 def test_psd_fixed_rank_factor(kind, get_mats):
     """Test that factor of full rank recovers matrices, and of lower rank
