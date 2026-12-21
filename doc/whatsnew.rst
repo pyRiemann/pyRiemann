@@ -185,7 +185,7 @@ v0.13.dev
   correct :func:`pyriemann.geometry.mean.mean_cheap`, whose results change even without weights, and add its parameter ``sample_weight``,
   and raise a ``ValueError`` when sample weights sum up to zero.
   :pr:`529` by :user:`qbarthelemy`
-  
+
 - Enhance :func:`pyriemann.geometry.mean.mean_wasserstein` adding parameter ``rank`` to
   compute a fixed-rank Wasserstein mean of SPSD/HPSD matrices.
   :pr:`526` by :user:`sylvchev`
@@ -207,6 +207,18 @@ v0.13.dev
 - Correct colors of the documentation in dark mode, where code blocks and
   API descriptions were unreadable.
   :pr:`542` by :user:`bkowshik`
+
+- Correct the stopping criterion of :func:`pyriemann.geometry.mean.mean_alm`,
+  :func:`pyriemann.geometry.mean.mean_bmp` and :func:`pyriemann.geometry.mean.mean_cheap`,
+  which now stop when all the iterates are within ``tol`` of their mean, and no longer
+  when the first iterate stops moving, which happened after one iteration of
+  :func:`pyriemann.geometry.mean.mean_bmp` with a zero first weight.
+  :pr:`534` by :user:`sylvchev`
+
+- Fix the build of the documentation, broken since the Zenodo URL of the
+  SSVEP examples is refused, link the source code of the API to GitHub,
+  and remove the view and edit buttons of the pages.
+  :pr:`547` by :user:`sylvchev`
 
 - Correct :func:`pyriemann.transfer.decode_domains`, which returned only the
   part after the last ``/`` of a domain name, so that the domains ``lab1/s1``
