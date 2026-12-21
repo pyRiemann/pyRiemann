@@ -1335,8 +1335,10 @@ def maskedmean_riemann(X, masks, *, tol=1e-8, maxiter=1000, init=None,
         Masks, defined as semi-orthogonal matrices. See [1]_.
     tol : float, default=1e-8
         Tolerance to stop the gradient descent, on the affine-invariant norm
-        of the Riemannian gradient, which is invariant to the scale of
-        matrices.
+        of the Riemannian gradient multiplied by rho / (1 - rho), with rho
+        its ratio to the previous norm: the distance left to the mean by a
+        linear convergence of rate rho, slow when pairs of channels are
+        rarely observed together. It is invariant to the scale of matrices.
     maxiter : int, default=1000
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
@@ -1359,8 +1361,8 @@ def maskedmean_riemann(X, masks, *, tol=1e-8, maxiter=1000, init=None,
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
         Correct the gradient, add a backtracking line search, use a
-        stopping criterion invariant to the scale of matrices, and change
-        default maxiter from 100 to 1000.
+        stopping criterion invariant to the scale of matrices and corrected
+        for slow convergences, and change default maxiter from 100 to 1000.
 
     See Also
     --------
@@ -1412,7 +1414,7 @@ def maskedmean_riemann(X, masks, *, tol=1e-8, maxiter=1000, init=None,
 
     logs, cost = masked_logs(M)
     eps = xp.finfo(X.dtype).eps
-    step, crit = 1.0, np.inf
+    step, crit, grad_prev = 1.0, np.inf, None
     for _ in range(maxiter):
         # opposite of the Riemannian gradient, whitened by M:
         # W = sum_i w_i P_i L_i P_i^H, with P_i = M^1/2 U_i (U_i^H M U_i)^-1/2
@@ -1421,7 +1423,17 @@ def maskedmean_riemann(X, masks, *, tol=1e-8, maxiter=1000, init=None,
         for (U, _, w), (Mm12, L) in zip(groups, logs):
             P = M12 @ U @ Mm12
             W = W + xp.tensordot(w, P @ L @ ctranspose(P), axes=([0], [0]))
-        crit = float(xp.linalg.matrix_norm(W, ord="fro"))
+        grad = float(xp.linalg.matrix_norm(W, ord="fro"))
+        # the gradient norm, the length of a unit step, shrinks by rho per
+        # iteration of a linear convergence: the distance left to the mean
+        # is about rho / (1 - rho) times it
+        crit = np.inf
+        if grad == 0:
+            crit = 0.0
+        elif grad_prev is not None and grad < grad_prev:
+            rho = grad / grad_prev
+            crit = rho / (1 - rho) * grad
+        grad_prev = grad
         if crit <= tol:
             break
 
@@ -1431,11 +1443,12 @@ def maskedmean_riemann(X, masks, *, tol=1e-8, maxiter=1000, init=None,
         for _ in range(50):
             Mnew = M12 @ expm(step * W) @ M12
             logs_new, cost_new = masked_logs(Mnew)
-            if cost_new <= cost - 1e-4 * step * crit**2 + 1e3 * eps * cost:
+            if cost_new <= cost - 1e-4 * step * grad**2 + 1e3 * eps * cost:
                 break
             step /= 2
         else:
-            break  # no decrease at numerical precision
+            crit = grad  # no decrease at numerical precision
+            break
         M, logs, cost = Mnew, logs_new, cost_new
 
     if crit > tol:

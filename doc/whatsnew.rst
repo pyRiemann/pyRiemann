@@ -210,8 +210,9 @@ v0.13.dev
 
 - Correct :func:`pyriemann.geometry.mean.maskedmean_riemann`, using the Riemannian
   gradient of the masked cost and a backtracking line search, so that iterates
-  remain SPD/HPD and converge to a minimizer with partial masks, with a
-  stopping criterion invariant to the scale of matrices.
+  remain SPD/HPD and converge to a minimizer with partial masks, stopping on the gradient norm
+  corrected by its contraction, as recommended by the
+  `benchmark of means <https://github.com/pyRiemann/benchmark_mean/releases/tag/report-2026-12-21>`_.
   Correct the default initialization of :func:`pyriemann.geometry.mean.nanmean_riemann`,
   which could be indefinite or have NaN values. Increase default ``maxiter`` of both
   functions from 100 to 1000, since gradient descent with partial masks is slow.

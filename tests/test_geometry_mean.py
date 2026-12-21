@@ -844,6 +844,25 @@ def test_mean_masked_riemann_ill_conditioned(rndstate, backend):
     assert masked_cost(M, X, masks) < masked_cost(eye, X, masks)
 
 
+def test_mean_masked_riemann_crit_slow():
+    """Slow linear descent: the gradient norm underestimates the distance to
+    the mean, the gradient norm corrected by its contraction does not"""
+    rs = np.random.RandomState(2)
+    n_matrices, n_channels = 10, 8
+    A = rs.randn(n_matrices, n_channels, 2)
+    eye = np.eye(n_channels)
+    X = A @ A.transpose(0, 2, 1) + 1e-1 * eye
+    masks = [
+        eye[:, np.sort(rs.choice(n_channels, 6, replace=False))]
+        for _ in range(n_matrices)
+    ]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        expected = maskedmean_riemann(X, masks, tol=0, maxiter=5000)
+    M = maskedmean_riemann(X, masks, tol=1e-8)
+    assert distance_riemann(M, expected) <= 2e-8
+
+
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 def test_mean_masked_riemann_full_masks(kind, get_mats, get_weights):
     """With full masks, the masked mean is the Riemannian mean"""
