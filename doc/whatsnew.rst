@@ -208,6 +208,18 @@ v0.13.dev
   API descriptions were unreadable.
   :pr:`542` by :user:`bkowshik`
 
+- Correct the stopping criterion of :func:`pyriemann.geometry.mean.mean_alm`,
+  :func:`pyriemann.geometry.mean.mean_bmp` and :func:`pyriemann.geometry.mean.mean_cheap`,
+  which now stop when all the iterates are within ``tol`` of their mean, and no longer
+  when the first iterate stops moving, which happened after one iteration of
+  :func:`pyriemann.geometry.mean.mean_bmp` with a zero first weight.
+  :pr:`534` by :user:`sylvchev`
+
+- Fix the build of the documentation, broken since the Zenodo URL of the
+  SSVEP examples is refused, link the source code of the API to GitHub,
+  and remove the view and edit buttons of the pages.
+  :pr:`547` by :user:`sylvchev`
+
 - Return Hermitian matrices from :func:`pyriemann.geometry.mean.mean_harmonic`,
   :func:`pyriemann.geometry.mean.mean_logdet` and :func:`pyriemann.geometry.mean.mean_power`
   with ``p > 0``. Their inverses, computed with ``solve``, had an antisymmetric part
