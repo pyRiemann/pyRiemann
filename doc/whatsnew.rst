@@ -220,6 +220,10 @@ v0.13.dev
   and remove the view and edit buttons of the pages.
   :pr:`547` by :user:`sylvchev`
 
+- Follow the ``expl_var`` convention of :class:`pyriemann.preprocessing.Whitening`
+  in :class:`pyriemann.transfer.TLRotate`, which only changes the number of
+  components at exact ties. :pr:`550` by :user:`sylvchev`
+
 - Correct :func:`pyriemann.transfer.decode_domains`, which returned only the
   part after the last ``/`` of a domain name, so that the domains ``lab1/s1``
   and ``lab2/s1`` were merged into ``s1``. Domain names that contain ``/`` are
