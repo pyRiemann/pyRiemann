@@ -56,15 +56,6 @@ def _compute_crit_update(Mnew, M, crit):
     return _compute_crit(Mnew - M, M if crit == "relative" else None)
 
 
-def _mean_riemann_2mats(X, sample_weight):
-    """Private function for weighted Riemannian mean of 2 matrices.
-
-    Weights are normalized, so the position on the geodesic from the
-    first to the second matrix is the weight of the second one.
-    """
-    return geodesic_riemann(X[0], X[1], alpha=sample_weight[1])
-
-
 def _spread(M):
     """Private function for the stopping criterion of the recursive means.
 
@@ -79,6 +70,15 @@ def _spread(M):
         xp.max(xp.linalg.matrix_norm(M - M_mean, ord="fro"))
         / xp.linalg.matrix_norm(M_mean, ord="fro")
     )
+
+
+def _mean_riemann_2mats(X, sample_weight):
+    """Private function for weighted Riemannian mean of 2 matrices.
+
+    Weights are normalized, so the position on the geodesic from the
+    first to the second matrix is the weight of the second one.
+    """
+    return geodesic_riemann(X[0], X[1], alpha=sample_weight[1])
 
 
 @_vectorize_nd(n_axes=3)
