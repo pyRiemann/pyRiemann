@@ -238,6 +238,12 @@ v0.13.dev
   of their inputs, such as :func:`pyriemann.geometry.distance.distance_riemann`.
   :pr:`546` by :user:`sylvchev`
 
+- Correct lagged coherence of :func:`pyriemann.geometry.covariance.coherence`
+  when ``fs`` is None and ``window`` is odd, where the last frequency bin was
+  filled with zeros as if it were the Nyquist bin. This also affects
+  :class:`pyriemann.estimation.Coherences` with ``coh="lagged"``.
+  :pr:`549` by :user:`KainanP`
+
 v0.12 (July 2026)
 -----------------
 

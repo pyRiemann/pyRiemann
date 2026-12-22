@@ -913,18 +913,20 @@ def coherence(X, window=128, overlap=0.75, fmin=None, fmax=None, fs=None,
     C = xp.zeros_like(S2)
     f_inds = xp.arange(0, C.shape[-1], device=dev)
 
-    # lagged coh not defined for DC and Nyquist bins, because S is real
+    # lagged coh not defined where S is real: DC bin (always), and Nyquist bin
+    # (when window is even)
     if coh == "lagged":
+        msg = ("Lagged-coherence is not defined where the cross-spectrum is "
+               "real, at DC and at Nyquist for an even window: filled with "
+               "zeros")
         if freqs is None:
-            f_inds = xp.arange(1, C.shape[-1] - 1, device=dev)
-            warnings.warn("DC and Nyquist bins are not defined for lagged-"
-                          "coherence: filled with zeros", stacklevel=2)
+            f_inds = xp.arange(1, (int(window) + 1) // 2, device=dev)
+            warnings.warn(msg, stacklevel=2)
         else:
             keep = (freqs > 0) & (freqs < fs / 2)
             f_inds_ = f_inds[keep]
             if not bool(xp.all(keep)):
-                warnings.warn("DC and Nyquist bins are not defined for lagged-"
-                              "coherence: filled with zeros", stacklevel=2)
+                warnings.warn(msg, stacklevel=2)
             f_inds = f_inds_
 
     # Vectorized PSD: diagonal of S2 across channels
