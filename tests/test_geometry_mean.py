@@ -31,7 +31,7 @@ from pyriemann.geometry.mean import (
     maskedmean_riemann,
     nanmean_riemann,
 )
-from pyriemann.geometry.test import is_sym_pos_def
+from pyriemann.geometry.test import is_hermitian, is_sym_pos_def
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
@@ -55,7 +55,9 @@ from pyriemann.geometry.test import is_sym_pos_def
 def test_mean(kind, mean, get_mats):
     n_matrices, n_channels = 5, 3
     X = get_mats(n_matrices, n_channels, kind)
-    assert mean(X).shape == (n_channels, n_channels)
+    M = mean(X)
+    assert M.shape == (n_channels, n_channels)
+    assert is_hermitian(M)
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
@@ -271,7 +273,7 @@ def test_mean_crit_step(mean, tol, get_mats):
 @pytest.mark.parametrize("mean", [mean_logdet, mean_wasserstein])
 def test_mean_crit_step_ill_conditioned(mean, rndstate):
     """The step length stops the mean of matrices of condition number 1e8,
-    although mean_logdet returns slightly non-Hermitian matrices, see #545"""
+    see #545"""
     n_matrices, n = 20, 20
     Q, _ = np.linalg.qr(rndstate.randn(n, n))
     C12 = (Q * 1e8 ** np.linspace(-0.25, 0.25, n)) @ Q.T
@@ -300,6 +302,26 @@ def test_mean_crit_error(mean, get_mats):
     X = get_mats(3, 2, "spd")
     with pytest.raises(ValueError, match="crit"):
         mean(X, crit="fro")
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+@pytest.mark.parametrize(
+    "mean", [
+        mean_harmonic,
+        mean_logdet,
+        pytest.param(partial(mean_power, p=0.5), id="mean_power"),
+    ]
+)
+def test_mean_hermitian(kind, mean, get_mats):
+    """Means computed with solve return exactly Hermitian matrices
+
+    is_hermitian, checked in test_mean, has a tolerance that their
+    antisymmetric part, about 1e-17 without symmetrization, passes.
+    """
+    n_matrices, n_channels = 5, 4
+    X = get_mats(n_matrices, n_channels, kind)
+    M = mean(X)
+    assert_array_equal(M, ctranspose(M))
 
 
 @pytest.mark.parametrize("params", [{"maxiter": 1}, {"tol": 0, "maxiter": 3}])

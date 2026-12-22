@@ -561,7 +561,8 @@ def mean_harmonic(X, sample_weight=None, **kwargs):
     eye_n = xp.eye(X.shape[-1], dtype=X.dtype, device=xpd(X))
     X_inv = xp.linalg.solve(X, eye_n)
     M_inv = mean_euclid(X_inv, sample_weight=sample_weight)
-    M = xp.linalg.solve(M_inv, eye_n)
+    # the inverse computed by solve is not exactly Hermitian
+    M = _symmetrize(xp.linalg.solve(M_inv, eye_n))
     return M
 
 
@@ -751,7 +752,8 @@ def mean_logdet(
     for _ in range(maxiter):
         X_inv = xp.linalg.solve(0.5 * X + 0.5 * M, eye_n)
         J = xp.tensordot(sample_weight, X_inv, axes=([0], [0]))
-        Mnew = xp.linalg.solve(J, eye_n)
+        # the inverse computed by solve is not exactly Hermitian
+        Mnew = _symmetrize(xp.linalg.solve(J, eye_n))
 
         crit_val = _compute_crit_update(Mnew, M, crit)
         M = Mnew
@@ -874,8 +876,8 @@ def mean_power(X, p, *, sample_weight=None, zeta=1e-8, maxiter=100,
     .. [2] `Fixed Point Algorithms for Estimating Power Means of Positive
         Definite Matrices
         <https://hal.archives-ouvertes.fr/hal-01500514>`_
-        M. Congedo, A. Barachant, and R. Bhatia. IEEE Transactions on Signal
-        Processing, Volume 65, Issue 9, pp.2211-2220, May 2017
+        M. Congedo, A. Barachant, and E. Kharati Koopaei. IEEE Transactions
+        on Signal Processing, Volume 65, Issue 9, pp.2211-2220, May 2017
     """
     xp = get_namespace(X)
     if not isinstance(p, (int, float)):
@@ -927,7 +929,8 @@ def mean_power(X, p, *, sample_weight=None, zeta=1e-8, maxiter=100,
 
     M = ctranspose(K) @ K
     if p > 0:
-        M = xp.linalg.solve(M, eye_n)
+        # the inverse computed by solve is not exactly Hermitian
+        M = _symmetrize(xp.linalg.solve(M, eye_n))
 
     return M
 
