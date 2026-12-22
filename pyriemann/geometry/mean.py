@@ -95,6 +95,8 @@ def mean_ale(X, *, tol=1e-8, maxiter=100, sample_weight=None, init=None):
     tol : float, default=1e-8
         Tolerance to stop the gradient descent, on the affine-invariant
         distance between two successive estimates of the mean.
+
+        .. versionchanged:: 0.13
     maxiter : int, default=100
         Maximum number of iterations.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
@@ -121,7 +123,7 @@ def mean_ale(X, *, tol=1e-8, maxiter=100, sample_weight=None, init=None):
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
         Use ``sample_weight`` in AJD initialization.
-        Stop on the distance between two successive estimates of the mean,
+        Change stopping criterion using distance between successive estimates,
         and change default values of ``tol`` and ``maxiter``.
 
     See Also
