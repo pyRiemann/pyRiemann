@@ -580,11 +580,16 @@ def test_coherence_lagged_last_bin(window, rndstate, backend):
     n_channels, n_times = 3, 500
     X = to_backend(rndstate.randn(n_channels, n_times), backend)
 
-    with pytest.warns(UserWarning):  # not defined for DC bin
+    msg = "at DC and at Nyquist for an even window: filled with zeros"
+    with pytest.warns(UserWarning, match=msg):
         c, _ = coherence(X, window=window, coh="lagged")
-    with pytest.warns(UserWarning):  # not defined for DC bin
+    with pytest.warns(UserWarning, match=msg):
         c_fs, _ = coherence(X, window=window, fs=window, coh="lagged")
     assert_array_almost_equal(c, c_fs)
+
+    zero_bins = [0] if window % 2 else [0, window // 2]
+    for i, j in [(0, 1), (0, 2), (1, 2)]:
+        assert np.flatnonzero(to_numpy(c[i, j]) == 0).tolist() == zero_bins
 
 
 @pytest.mark.parametrize(
