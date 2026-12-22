@@ -7,7 +7,7 @@ from array_api_compat import array_namespace as get_namespace
 from ._check import check_weights
 from .base import sqrtm, invsqrtm, logm, expm
 from .distance import distance
-from .mean import mean_euclid
+from .mean import _compute_crit, mean_euclid
 
 
 def median_euclid(X, *, tol=1e-5, maxiter=50, init=None, weights=None):
@@ -29,7 +29,8 @@ def median_euclid(X, *, tol=1e-5, maxiter=50, init=None, weights=None):
     X : ndarray, shape (n_matrices, n, m)
         Set of matrices.
     tol : float, default=1e-5
-        The tolerance to stop the iterative algorithm.
+        The tolerance to stop the iterative algorithm, on the Frobenius norm
+        of the update relative to the norm of the median.
     maxiter : int, default=50
         The maximum number of iterations.
     init : None | ndarray, shape (n, m), default=None
@@ -51,7 +52,8 @@ def median_euclid(X, *, tol=1e-5, maxiter=50, init=None, weights=None):
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
-        Correct estimation for identical matrices.
+        Correct estimation for identical matrices, and stop on the relative
+        update, so that the median is equivariant to the scale of matrices.
 
     References
     ----------
@@ -75,7 +77,9 @@ def median_euclid(X, *, tol=1e-5, maxiter=50, init=None, weights=None):
 
     for _ in range(maxiter):
         dists = distance(X, M, metric="euclid")[:, 0]
-        is_zero = dists <= xp.finfo(dists.dtype).eps ** 0.5
+        # relative to the median, so that the median is equivariant to scale
+        tiny = xp.finfo(dists.dtype).eps ** 0.5 * xp.linalg.matrix_norm(M)
+        is_zero = dists <= tiny
         if xp.all(is_zero):
             break
 
@@ -89,7 +93,7 @@ def median_euclid(X, *, tol=1e-5, maxiter=50, init=None, weights=None):
             rinv = 0 if r == 0 else xp.mean(weights[is_zero]) / r
             Mnew = max(0, 1 - rinv) * Mnew + min(1, rinv) * M  # Eq(2.6)
 
-        crit = xp.linalg.matrix_norm(Mnew - M, ord="fro")
+        crit = _compute_crit(Mnew - M, M)
         M = Mnew
         if crit <= tol:
             break
