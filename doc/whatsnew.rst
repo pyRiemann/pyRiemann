@@ -248,6 +248,12 @@ v0.13.dev
   functions from 100 to 1000, since gradient descent with partial masks is slow.
   :pr:`544` by :user:`sylvchev`
 
+- Correct lagged coherence of :func:`pyriemann.geometry.covariance.coherence`
+  when ``fs`` is None and ``window`` is odd, where the last frequency bin was
+  filled with zeros as if it were the Nyquist bin. This also affects
+  :class:`pyriemann.estimation.Coherences` with ``coh="lagged"``.
+  :pr:`549` by :user:`KainanP`
+
 v0.12 (July 2026)
 -----------------
 
