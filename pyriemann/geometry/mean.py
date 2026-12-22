@@ -1348,8 +1348,8 @@ def maskedmean_riemann(X, masks, *, tol=1e-8, maxiter=1000, init=None,
 
     .. math::
          \arg \min_{\mathbf{M}} \sum_i w_i \ d_R (
-         \mathbf{U}_i^H \mathbf{M} \mathbf{U}_i,
-         \mathbf{U}_i^H \mathbf{X}_i \mathbf{U}_i)^2
+         \mathbf{U}_i^T \mathbf{M} \mathbf{U}_i,
+         \mathbf{U}_i^T \mathbf{X}_i \mathbf{U}_i)^2
 
     with :math:`w` being the weights which sum to 1.
 
