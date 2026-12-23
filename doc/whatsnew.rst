@@ -244,10 +244,9 @@ v0.13.dev
   :class:`pyriemann.estimation.Coherences` with ``coh="lagged"``.
   :pr:`549` by :user:`KainanP`
 
-- Add parameter ``crit`` to :func:`pyriemann.geometry.mean.mean_logdet`,
-  :func:`pyriemann.geometry.mean.mean_thompson` and :func:`pyriemann.geometry.mean.mean_wasserstein`,
-  ``"step"`` by default, to stop on the affine-invariant distance between successive iterates
-  (on PSD inputs, on the relative step corrected by its contraction),
+- Stop :func:`pyriemann.geometry.mean.mean_logdet`, :func:`pyriemann.geometry.mean.mean_thompson`
+  and :func:`pyriemann.geometry.mean.mean_wasserstein` on the affine-invariant distance between
+  successive iterates (on PSD inputs, on the relative step corrected by its contraction),
   change default values of ``tol``, ``maxiter`` and ``zeta`` of iterative means as recommended by the
   `benchmark of means <https://github.com/pyRiemann/benchmark_mean/releases/tag/report-2026-12-21>`_,
   compute the full-rank Wasserstein mean as the fixed-rank mean of rank n,

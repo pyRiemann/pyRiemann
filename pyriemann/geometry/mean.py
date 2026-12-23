@@ -33,27 +33,15 @@ def _compute_crit(X1, X2=None, ord="fro"):
         return n1 / xp.linalg.matrix_norm(X2, ord=ord)
 
 
-def _check_crit(crit):
-    """Private function checking the stopping criterion of iterative means."""
-    if crit not in ("absolute", "relative", "step"):
-        raise ValueError(
-            "Parameter crit must be 'absolute', 'relative' or 'step' "
-            f"(Got {crit!r})"
-        )
-
-
-def _compute_crit_update(Mnew, M, crit):
-    """Private function computing the stopping criterion on the update of an
-    iterative mean, from M to Mnew: Frobenius norm of the update if
-    "absolute", divided by the Frobenius norm of M if "relative",
-    affine-invariant Riemannian distance between M and Mnew if "step".
+def _step_length(M, Mnew):
+    """Private function computing the stopping criterion of iterative means:
+    affine-invariant Riemannian distance between successive iterates M and
+    Mnew.
     """
-    if crit == "step":
-        # iterates can be slightly non-Hermitian, see #545, and Cholesky
-        # factorization in distance_riemann reads only one triangle, of its
-        # second argument: Mnew, as M can be a singular init
-        return distance_riemann(_symmetrize(M), _symmetrize(Mnew))
-    return _compute_crit(Mnew - M, M if crit == "relative" else None)
+    # iterates can be slightly non-Hermitian, see #545, and Cholesky
+    # factorization in distance_riemann reads only one triangle, of its
+    # second argument: Mnew, as M can be a singular init
+    return distance_riemann(_symmetrize(M), _symmetrize(Mnew))
 
 
 def _spread(M):
@@ -164,7 +152,7 @@ def mean_ale(X, *, tol=1e-8, maxiter=100, sample_weight=None, init=None):
         B = (xp.abs(delta) ** -.5)[:, None] * B
         Mnew, E = estimate(B)
 
-        crit = _compute_crit_update(Mnew, M, "step")
+        crit = _step_length(M, Mnew)
         M = Mnew
         if crit <= tol:
             break
@@ -677,7 +665,7 @@ def mean_logchol(X, sample_weight=None, **kwargs):
 
 @_vectorize_nd(n_axes=3)
 def mean_logdet(
-    X, *, tol=1e-8, maxiter=200, init=None, sample_weight=None, crit="step",
+    X, *, tol=1e-8, maxiter=200, init=None, sample_weight=None,
 ):
     r"""Mean of SPD/HPD matrices according to the log-det metric.
 
@@ -694,7 +682,10 @@ def mean_logdet(
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
     tol : float, default=1e-8
-        Tolerance to stop the gradient descent.
+        Tolerance to stop the gradient descent, on the affine-invariant
+        distance between two successive estimates of the mean.
+
+        .. versionchanged:: 0.13
     maxiter : int, default=200
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
@@ -702,15 +693,6 @@ def mean_logdet(
         If None, the weighted Euclidean mean is used.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
-    crit : {"absolute", "relative", "step"}, default="step"
-        Stopping criterion compared to ``tol``: Frobenius norm of the update
-        of the mean between two iterations if "absolute", divided by the
-        Frobenius norm of the previous mean if "relative", affine-invariant
-        Riemannian distance between the two means if "step".
-        Only the relative and step criteria are invariant to the scale of
-        matrices.
-
-        .. versionadded:: 0.13
 
     Returns
     -------
@@ -727,8 +709,8 @@ def mean_logdet(
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
-        Add parameter ``crit``, ``"step"`` by default.
-        Change default values of ``tol`` and ``maxiter``.
+        Change stopping criterion using distance between successive estimates,
+        and change default values of ``tol`` and ``maxiter``.
 
     See Also
     --------
@@ -742,7 +724,6 @@ def mean_logdet(
         S. Sra. NeurIPS, 2012
     """  # noqa
     xp = get_namespace(X)
-    _check_crit(crit)
     n_matrices, n, _ = X.shape
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     if init is None:
@@ -757,9 +738,9 @@ def mean_logdet(
         # the inverse computed by solve is not exactly Hermitian
         Mnew = _symmetrize(xp.linalg.solve(J, eye_n))
 
-        crit_val = _compute_crit_update(Mnew, M, crit)
+        crit = _step_length(M, Mnew)
         M = Mnew
-        if crit_val <= tol:
+        if crit <= tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
@@ -1090,7 +1071,7 @@ def mean_riemann(X, *, tol=1e-8, maxiter=50, init=None, sample_weight=None):
 
 @_vectorize_nd(n_axes=3)
 def mean_thompson(
-    X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None, crit="step",
+    X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None,
 ):
     r"""Mean of SPD/HPD matrices according to the Thompson metric.
 
@@ -1108,8 +1089,11 @@ def mean_thompson(
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices.
     tol : float, default=1e-6
-        Tolerance to stop the iterative algorithm, evaluated after each pass
+        Tolerance to stop the iterative algorithm, on the affine-invariant
+        distance between the estimates of the mean before and after a pass
         over all matrices.
+
+        .. versionchanged:: 0.13
     maxiter : int, default=50
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
@@ -1117,15 +1101,6 @@ def mean_thompson(
         If None, the weighted Euclidean mean is used.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
-    crit : {"absolute", "relative", "step"}, default="step"
-        Stopping criterion compared to ``tol``: Frobenius norm of the update
-        of the mean between two passes if "absolute", divided by the
-        Frobenius norm of the previous mean if "relative", affine-invariant
-        Riemannian distance between the two means if "step".
-        Only the relative and step criteria are invariant to the scale of
-        matrices.
-
-        .. versionadded:: 0.13
 
     Returns
     -------
@@ -1139,7 +1114,7 @@ def mean_thompson(
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
         Use parameter ``sample_weight``.
-        Add parameter ``crit``, ``"step"`` by default.
+        Change stopping criterion using distance between successive estimates.
 
     See Also
     --------
@@ -1154,7 +1129,6 @@ def mean_thompson(
         SIAM Journal on Matrix Analysis and Applications, 2024
     """
     xp = get_namespace(X)
-    _check_crit(crit)
     n_matrices, n, _ = X.shape
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     if init is None:
@@ -1169,8 +1143,8 @@ def mean_thompson(
             weight_cum += sample_weight[j]
             M = geodesic_thompson(M, X[j], sample_weight[j] / weight_cum)
 
-        crit_val = _compute_crit_update(M, Mold, crit)
-        if crit_val <= tol:
+        crit = _step_length(Mold, M)
+        if crit <= tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
@@ -1179,9 +1153,11 @@ def mean_thompson(
 
 
 def _mean_wasserstein_fixed_rank(
-    X, init, rank, tol, maxiter, sample_weight, crit
+    X, init, rank, tol, maxiter, sample_weight, corrected
 ):
-    """Fixed-rank Wasserstein mean, full-rank for rank n."""
+    """Fixed-rank Wasserstein mean, full-rank for rank n. It stops on the
+    affine-invariant step length, or on the relative step corrected by its
+    contraction if ``corrected``, for a mean that can be singular."""
     xp = get_namespace(X)
 
     # inputs keep all their eigenvalues, only the mean has rank `rank`
@@ -1193,30 +1169,26 @@ def _mean_wasserstein_fixed_rank(
         Ynew = xp.tensordot(
             sample_weight, _closest_representative(Yx, Y), axes=([0], [0])
         )
-        if crit == "step":
+        if not corrected:
             # d_R(Y Y^H, Ynew Ynew^H) from singular values of Ynew^-1 Y,
             # more accurate than from the means on ill-conditioned matrices,
             # very large if init is singular
             s = xp.linalg.svdvals(xp.linalg.solve(Ynew, Y))
             s = xp.clip(s, xp.finfo(s.dtype).tiny, None)
-            crit_val = 2 * xp.linalg.vector_norm(xp.log(s))
+            crit = 2 * xp.linalg.vector_norm(xp.log(s))
         else:
-            crit_val = _compute_crit(
-                Ynew - Y, None if crit == "absolute" else Y
-            )
-        if crit == "step_bw":
             # the mean of PSD matrices can converge linearly and slowly: the
             # relative step shrinking by rho per iteration, the error left is
             # about rho / (1 - rho) times the step
-            step, crit_val = crit_val, xp.inf
+            step, crit = _compute_crit(Ynew - Y, Y), xp.inf
             if step == 0:
-                crit_val = 0
+                crit = 0
             elif step_prev is not None and step < step_prev:
                 rho = step / step_prev
-                crit_val = rho / (1 - rho) * step
+                crit = rho / (1 - rho) * step
             step_prev = step
         Y = Ynew
-        if crit_val <= tol:
+        if crit <= tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=3)
@@ -1227,7 +1199,6 @@ def _mean_wasserstein_fixed_rank(
 @_vectorize_nd(n_axes=3)
 def mean_wasserstein(
     X, tol=1e-8, maxiter=2500, init=None, sample_weight=None, rank=None,
-    crit="step",
 ):
     r"""Mean of SPSD/HPSD matrices according to the Wasserstein metric.
 
@@ -1242,7 +1213,16 @@ def mean_wasserstein(
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPSD/HPSD matrices.
     tol : float, default=1e-8
-        Tolerance to stop the gradient descent.
+        Tolerance to stop the gradient descent, on the affine-invariant
+        distance between two successive estimates of the mean, when a matrix
+        with positive weight is positive definite, which makes the mean
+        positive definite. Otherwise, the mean can be singular, as a mean of
+        rank r < n, and the tolerance is on the norm of the update of the
+        factor Y relative to the norm of Y, multiplied by rho / (1 - rho),
+        with rho its ratio to the previous one: the error left by a linear
+        convergence of rate rho, slow on singular inputs.
+
+        .. versionchanged:: 0.13
     maxiter : int, default=2500
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
@@ -1269,20 +1249,6 @@ def mean_wasserstein(
         covariance matrices of EEG with average reference.
 
         .. versionadded:: 0.13
-    crit : {"absolute", "relative", "step"}, default="step"
-        Stopping criterion compared to ``tol``: Frobenius norm of the update
-        of the factor Y between two iterations if "absolute", divided by the
-        Frobenius norm of Y if "relative". If "step", affine-invariant
-        Riemannian distance between the two means for the full-rank mean,
-        when a matrix with positive weight is positive definite, which makes
-        the mean positive definite; otherwise the mean can be singular, as a
-        mean of rank r < n, and the relative criterion is multiplied by
-        rho / (1 - rho), with rho its ratio to the previous one: the error
-        left by a linear convergence of rate rho, slow on singular inputs.
-        Only the relative and step criteria are invariant to the scale of
-        matrices.
-
-        .. versionadded:: 0.13
 
     Returns
     -------
@@ -1299,7 +1265,7 @@ def mean_wasserstein(
     .. versionchanged:: 0.13
         Ensure mean robust for PSD matrices.
         Add parameter ``rank`` for fixed-rank mean.
-        Add parameter ``crit``, ``"step"`` by default.
+        Change stopping criterion, see ``tol`` description.
         Compute the full-rank mean as the fixed-rank mean of rank n.
         Change default value of ``maxiter``.
 
@@ -1328,9 +1294,9 @@ def mean_wasserstein(
         raise ValueError(
             f"Parameter rank must be in [1, n={n}] (Got {rank})"
         )
-    _check_crit(crit)
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     M = mean_euclid(X, sample_weight=sample_weight)
+    corrected = True
     if rank is None or rank == n:
         # matrices share a common kernel iff their Euclidean mean is singular
         eigvals = xp.linalg.eigvalsh(M)
@@ -1339,23 +1305,19 @@ def mean_wasserstein(
                 "Matrices share a common kernel, so their full-rank "
                 "Wasserstein mean is singular: use parameter rank < n"
             )
-        if crit == "step":
-            # a positive definite matrix with positive weight makes the mean
-            # positive definite; otherwise the mean can be singular, and the
-            # distance between iterates does not vanish
-            eigvals = xp.linalg.eigvalsh(X)
-            eps = n * xp.finfo(eigvals.dtype).eps
-            if not xp.any(
-                (eigvals[:, 0] > eps * eigvals[:, -1]) & (sample_weight > 0)
-            ):
-                crit = "step_bw"
-    elif crit == "step":
-        crit = "step_bw"
+        # a positive definite matrix with positive weight makes the mean
+        # positive definite; otherwise the mean can be singular, and the
+        # distance between iterates does not vanish
+        eigvals = xp.linalg.eigvalsh(X)
+        eps = n * xp.finfo(eigvals.dtype).eps
+        corrected = not bool(xp.any(
+            (eigvals[:, 0] > eps * eigvals[:, -1]) & (sample_weight > 0)
+        ))
     if init is not None:
         M = check_init(init, n, like=X)
 
     return _mean_wasserstein_fixed_rank(
-        X, M, rank or n, tol, maxiter, sample_weight, crit
+        X, M, rank or n, tol, maxiter, sample_weight, corrected
     )
 
 

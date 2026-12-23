@@ -210,28 +210,6 @@ def test_mean_convergence_path(mean, get_mats):
     assert mean(X, tol=0) == approx(mean(X))
 
 
-means_crit = [
-    mean_logdet,
-    mean_thompson,
-    mean_wasserstein,
-    pytest.param(
-        partial(mean_wasserstein, rank=2), id="mean_wasserstein_rank"
-    ),
-]
-
-
-@pytest.mark.parametrize("kind", ["spd", "hpd"])
-@pytest.mark.parametrize("scale", [1e-12, 1e6])
-@pytest.mark.parametrize("crit", ["relative", "step"])
-@pytest.mark.parametrize("mean", means_crit)
-def test_mean_crit_scale(kind, scale, crit, mean, get_mats):
-    """Unit-free criteria make the mean equivariant to scale, see #429"""
-    n_matrices, n_channels = 10, 4
-    X = get_mats(n_matrices, n_channels, kind)
-    M = mean(X, crit=crit, maxiter=1000)
-    assert mean(scale * X, crit=crit, maxiter=1000) / scale == approx(M)
-
-
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 @pytest.mark.parametrize("scale", [1e-12, 1e6])
 @pytest.mark.parametrize("mean", [
@@ -295,13 +273,6 @@ def test_mean_logdet_singular_init(get_mats):
         warnings.simplefilter("ignore", RuntimeWarning)  # log(0)
         M = mean_logdet(X, init=init)
     assert M == approx(mean_logdet(X))
-
-
-@pytest.mark.parametrize("mean", means_crit)
-def test_mean_crit_error(mean, get_mats):
-    X = get_mats(3, 2, "spd")
-    with pytest.raises(ValueError, match="crit"):
-        mean(X, crit="fro")
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
