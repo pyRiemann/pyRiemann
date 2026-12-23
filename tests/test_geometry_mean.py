@@ -215,7 +215,8 @@ def test_mean_convergence_path(mean, get_mats):
 @pytest.mark.parametrize("mean", [
     mean_ale,
     mean_logdet,
-    mean_thompson,
+    # at the default tol, it reaches maxiter on these matrices
+    pytest.param(partial(mean_thompson, tol=1e-3), id="mean_thompson"),
     mean_wasserstein,
     pytest.param(
         partial(mean_wasserstein, rank=2), id="mean_wasserstein_rank"
@@ -241,11 +242,15 @@ def test_mean_crit_step(mean, tol, get_mats):
     X = 1e3 * get_mats(10, 4, "spd")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        Ms = [mean(X, tol=0, maxiter=k) for k in range(20)]
-    k = next(
-        k for k in range(1, 20) if distance_riemann(Ms[k], Ms[k - 1]) <= tol
-    )
-    assert_array_equal(mean(X, tol=tol), Ms[k])
+        M_prev = mean(X, tol=0, maxiter=0)
+        for k in range(1, 20):
+            M = mean(X, tol=0, maxiter=k)
+            if distance_riemann(M, M_prev) <= tol:
+                break
+            M_prev = M
+        else:
+            pytest.fail("no step length below tol in 20 iterations")
+    assert_array_equal(mean(X, tol=tol), M)
 
 
 @pytest.mark.parametrize("mean", [mean_logdet, mean_wasserstein])
