@@ -61,11 +61,12 @@ def test_permutation_pairwise_unique(get_mats, get_labels):
     p.test(X, y)
 
 
-def test_permutation_groups_unique(get_mats):
+@pytest.mark.parametrize("labels", [[0, 1], ["left_hand", "feet"]])
+def test_permutation_groups_unique(labels, get_mats):
     """Test that unique permutations stay within groups"""
     n_pairs, n_channels = 4, 3
     X = get_mats(2 * n_pairs, n_channels, "spd")
-    y = np.repeat([0, 1], n_pairs)
+    y = np.repeat(labels, n_pairs)
     groups = np.tile(np.arange(n_pairs), 2)
 
     perms = []
@@ -81,7 +82,7 @@ def test_permutation_groups_unique(get_mats):
     assert len(scores) == len(perms) == len(set(perms)) == 2 ** n_pairs
     for perm in np.array(perms):
         for group in range(n_pairs):
-            assert set(perm[groups == group]) == {0, 1}
+            assert set(perm[groups == group]) == set(labels)
 
 
 def test_multiset_perm_number():
