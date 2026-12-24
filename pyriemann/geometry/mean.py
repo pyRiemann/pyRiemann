@@ -1336,19 +1336,25 @@ def _get_masks_from_nan(X):
     return [_get_mask_from_nan(x) for x in X]
 
 
-def _apply_masks(X, masks):
-    return [m.mT @ x @ m for x, m in zip(X, masks)]
-
-
 @_vectorize_nd(n_axes=3)
-def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=100, init=None,
+def maskedmean_riemann(X, masks, *, tol=1e-8, maxiter=1000, init=None,
                        sample_weight=None):
-    """Masked Riemannian mean of SPD/HPD matrices.
+    r"""Masked Riemannian mean of SPD/HPD matrices.
 
-    Given masks defined as semi-orthogonal matrices, the masked Riemannian mean
-    of SPD/HPD matrices is obtained with a gradient descent minimizing the sum
-    of affine-invariant Riemannian distances between masked SPD/HPD matrices
-    and the masked mean [1]_.
+    Given masks defined as semi-orthogonal matrices :math:`\mathbf{U}_i`,
+    the masked Riemannian mean of SPD/HPD matrices minimizes the sum of
+    squared affine-invariant Riemannian distances between masked SPD/HPD
+    matrices and the masked mean [1]_:
+
+    .. math::
+         \arg \min_{\mathbf{M}} \sum_i w_i \ d_R (
+         \mathbf{U}_i^T \mathbf{M} \mathbf{U}_i,
+         \mathbf{U}_i^T \mathbf{X}_i \mathbf{U}_i)^2
+
+    with :math:`w` being the weights which sum to 1.
+
+    It is computed by a Riemannian gradient descent, with a backtracking line
+    search ensuring a sufficient decrease of the cost (Armijo rule).
 
     Parameters
     ----------
@@ -1357,9 +1363,13 @@ def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=100, init=None,
     masks : list of n_matrices ndarray of shape (n, n_i), \
             with different n_i, such that n_i <= n
         Masks, defined as semi-orthogonal matrices. See [1]_.
-    tol : float, default=10e-9
-        Tolerance to stop the gradient descent.
-    maxiter : int, default=100
+    tol : float, default=1e-8
+        Tolerance to stop the gradient descent, on the affine-invariant norm
+        of the Riemannian gradient multiplied by rho / (1 - rho), with rho
+        its ratio to the previous norm: the distance left to the mean by a
+        linear convergence of rate rho, slow when pairs of channels are
+        rarely observed together. It is invariant to the scale of matrices.
+    maxiter : int, default=1000
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
         A SPD/HPD matrix used to initialize the gradient descent.
@@ -1379,6 +1389,10 @@ def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=100, init=None,
         Add support for HPD matrices.
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Correct the gradient, add a backtracking line search, use a
+        stopping criterion invariant to the scale of matrices and corrected
+        for slow convergences, and change default maxiter from 100 to 1000.
 
     See Also
     --------
@@ -1395,42 +1409,87 @@ def maskedmean_riemann(X, masks, *, tol=10e-9, maxiter=100, init=None,
     """
     xp = get_namespace(X)
     n_matrices, n, _ = X.shape
-    sample_weight = check_weights(sample_weight, n_matrices, like=X)
-    maskedX = _apply_masks(X, masks)
+    # weights in the real precision of X: float64 weights would upcast
+    # numpy results and make torch raise in single precision
+    sample_weight = xp.astype(
+        check_weights(sample_weight, n_matrices, like=X), xp.real(X).dtype
+    )
+    if len(masks) != n_matrices:
+        raise ValueError(
+            f"Masks must be {n_matrices}, one per matrix (Got {len(masks)})"
+        )
     if init is None:
         M = xp.eye(n, dtype=X.dtype, device=xpd(X))
     else:
         M = check_init(init, n, like=X)
 
-    nu = 1.0
-    tau = np.finfo(np.float64).max
-    for _ in range(maxiter):
-        maskedM = _apply_masks(xp.broadcast_to(M, (n_matrices, n, n)), masks)
-        J = xp.zeros((n, n), dtype=X.dtype, device=xpd(X))
-        for i in range(n_matrices):
-            M12, Mm12 = sqrtm(maskedM[i]), invsqrtm(maskedM[i])
-            tmp = M12 @ logm(Mm12 @ maskedX[i] @ Mm12) @ M12
-            J += sample_weight[i] * masks[i] @ tmp @ masks[i].T
-        M12, Mm12 = sqrtm(M), invsqrtm(M)
-        M = M12 @ expm(Mm12 @ (nu * J) @ Mm12) @ M12
+    # stack matrices whose masks have the same size, to vectorize over them
+    groups = []
+    for n_i in {mask.shape[1] for mask in masks}:
+        idx = [i for i, mask in enumerate(masks) if mask.shape[1] == n_i]
+        U = xp.astype(xp.stack([masks[i] for i in idx]), X.dtype)
+        idx = xp.asarray(idx, device=xpd(X))
+        UXU = ctranspose(U) @ xp.take(X, idx, axis=0) @ U
+        groups.append((U, UXU, xp.take(sample_weight, idx, axis=0)))
 
-        crit = xp.linalg.matrix_norm(J, ord="fro")
-        h = nu * crit
-        if h < tau:
-            nu = 0.95 * nu
-            tau = h
-        else:
-            nu = 0.5 * nu
-        if crit <= tol or nu <= tol:
+    def masked_logs(M):
+        """Logarithms of masked X, whitened by masked M, and masked cost"""
+        logs, cost = [], 0
+        for U, UXU, w in groups:
+            Mm12 = invsqrtm(ctranspose(U) @ M @ U)
+            L = logm(Mm12 @ UXU @ Mm12)
+            logs.append((Mm12, L))
+            cost += w @ xp.linalg.matrix_norm(L, ord="fro") ** 2 / 2
+        return logs, float(cost)
+
+    logs, cost = masked_logs(M)
+    eps = xp.finfo(X.dtype).eps
+    step, crit, grad_prev = 1.0, np.inf, None
+    for _ in range(maxiter):
+        # opposite of the Riemannian gradient, whitened by M:
+        # W = sum_i w_i P_i L_i P_i^H, with P_i = M^1/2 U_i (U_i^H M U_i)^-1/2
+        M12 = sqrtm(M)
+        W = 0
+        for (U, _, w), (Mm12, L) in zip(groups, logs):
+            P = M12 @ U @ Mm12
+            W = W + xp.tensordot(w, P @ L @ ctranspose(P), axes=([0], [0]))
+        grad = float(xp.linalg.matrix_norm(W, ord="fro"))
+        # the gradient norm, the length of a unit step, shrinks by rho per
+        # iteration of a linear convergence: the distance left to the mean
+        # is about rho / (1 - rho) times it
+        crit = np.inf
+        if grad == 0:
+            crit = 0.0
+        elif grad_prev is not None and grad < grad_prev:
+            rho = grad / grad_prev
+            crit = rho / (1 - rho) * grad
+        grad_prev = grad
+        if crit <= tol:
             break
-    else:
+
+        # Armijo backtracking, starting from twice the previous step;
+        # cost differences below its rounding errors are not significant
+        step = min(1.0, 2 * step)
+        for _ in range(50):
+            Mnew = M12 @ expm(step * W) @ M12
+            logs_new, cost_new = masked_logs(Mnew)
+            if cost_new <= cost - 1e-4 * step * grad**2 + 1e3 * eps * cost:
+                break
+            step /= 2
+        else:
+            crit = grad  # no decrease at numerical precision
+            break
+        M, logs, cost = Mnew, logs_new, cost_new
+
+    if crit > tol:
         warnings.warn("Convergence not reached", stacklevel=2)
 
     return M
 
 
 @_vectorize_nd(n_axes=3)
-def nanmean_riemann(X, tol=10e-9, maxiter=100, init=None, sample_weight=None):
+def nanmean_riemann(X, tol=1e-8, maxiter=1000, init=None,
+                    sample_weight=None):
     """Riemannian NaN-mean of SPD/HPD matrices.
 
     The Riemannian NaN-mean is the masked Riemannian mean applied to SPD/HPD
@@ -1440,13 +1499,14 @@ def nanmean_riemann(X, tol=10e-9, maxiter=100, init=None, sample_weight=None):
     ----------
     X : ndarray, shape (..., n_matrices, n, n)
         Set of SPD/HPD matrices, corrupted by symmetric NaN values [1]_.
-    tol : float, default=10e-9
+    tol : float, default=1e-8
         Tolerance to stop the gradient descent.
-    maxiter : int, default=100
+    maxiter : int, default=1000
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
         A SPD/HPD matrix used to initialize the gradient descent.
-        If None, a regularized Euclidean NaN-mean is used.
+        If None, the diagonal matrix of the Euclidean NaN-means of variances
+        is used.
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
 
@@ -1462,6 +1522,9 @@ def nanmean_riemann(X, tol=10e-9, maxiter=100, init=None, sample_weight=None):
         Add support for HPD matrices.
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
+    .. versionchanged:: 0.13
+        Change default initialization, so that it is always SPD/HPD, and
+        default maxiter from 100 to 1000.
 
     See Also
     --------
@@ -1479,8 +1542,10 @@ def nanmean_riemann(X, tol=10e-9, maxiter=100, init=None, sample_weight=None):
     xp = get_namespace(X)
     _, n, _ = X.shape
     if init is None:
-        eye = xp.eye(n, dtype=X.dtype, device=xpd(X))
-        init = nanmean(X, axis=0) + 1e-6 * eye
+        # Euclidean NaN-mean can have NaN values or be indefinite
+        init = xp.astype(
+            create_diagonal(nanmean(xp.linalg.diagonal(X), axis=0)), X.dtype
+        )
     else:
         init = check_init(init, n, like=X)
 
