@@ -35,7 +35,8 @@ def jade(X, *, init=None, eps=1e-8, n_iter_max=100):
     X : ndarray, shape (n_matrices, n, n)
         Set of symmetric matrices to diagonalize.
     init : None | ndarray, shape (n, n), default=None
-        Initialization for the diagonalizer.
+        Initialization for the diagonalizer, an orthogonal matrix with the
+        same convention as the output V: iterations start from init X init^T.
 
         .. versionadded:: 0.4
     eps : float, default=1e-8
@@ -72,15 +73,16 @@ def jade(X, *, init=None, eps=1e-8, n_iter_max=100):
         Applications, 17(1), pp. 161-164, 1996.
     """
     xp = get_namespace(X, init)
-    n_matrices, _, _ = X.shape
-    A = _reshape_input(X, xp)
-    n, n_matrices_x_n = A.shape
+    n_matrices, n, _ = X.shape
 
     # init variables
     if init is None:
         V = xp.eye(n, dtype=X.dtype, device=xpd(X))
     else:
-        V = check_init(init, n, like=X)
+        V = check_init(init, n, like=X).mT
+        X = V.mT @ X @ V
+    A = _reshape_input(X, xp)
+    _, n_matrices_x_n = A.shape
 
     for _ in range(n_iter_max):
         crit = False
@@ -123,8 +125,8 @@ def jade(X, *, init=None, eps=1e-8, n_iter_max=100):
 
 
 @deprecated(
-    "rjd() is deprecated and will be removed in 0.15.0; please use jade()."
-    "Be careful, outputed diagonalizer is transposed."
+    "rjd() is deprecated and will be removed in 0.15.0; please use jade(). "
+    "Be careful, outputed diagonalizer and init are transposed."
 )
 def rjd(X, *, init=None, eps=1e-8, n_iter_max=100):
     return jade(X, init=init, eps=eps, n_iter_max=n_iter_max)
@@ -186,7 +188,7 @@ def ajd_pham(X, *, init=None, eps=1e-6, n_iter_max=20, sample_weight=None):
         pp. 1136-1152, 2000.
     """
     xp = get_namespace(X)
-    n_matrices, _, _ = X.shape
+    n_matrices, n, _ = X.shape
     normalized_weight = check_weights(
         sample_weight,
         n_matrices,
@@ -194,14 +196,14 @@ def ajd_pham(X, *, init=None, eps=1e-6, n_iter_max=20, sample_weight=None):
         like=X,
     )  # sum = 1
 
-    A = _reshape_input(X, xp)
-    n, n_matrices_x_n = A.shape
-
     # init variables
     if init is None:
         V = xp.eye(n, dtype=X.dtype, device=xpd(X))
     else:
         V = check_init(init, n, like=X)
+        X = V @ X @ xp.conj(V).mT
+    A = _reshape_input(X, xp)
+    _, n_matrices_x_n = A.shape
     epsilon = n * (n - 1) * eps
     is_real = xp.isdtype(X.dtype, "real floating")
 
