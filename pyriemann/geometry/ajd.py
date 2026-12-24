@@ -224,8 +224,7 @@ def ajd_pham(X, *, init=None, eps=1e-6, n_iter_max=20, sample_weight=None):
 
                 tmp = xp.sqrt(omega21 / omega12)
                 tmp1 = (tmp * g12 + g21) / (omega + 1)
-                if is_real:
-                    omega = max(omega - 1, 1e-9)
+                omega = max(xp.real(omega) - 1, 1e-9)  # real for HPD too
                 tmp2 = (tmp * g12 - g21) / omega
 
                 h12 = tmp1 + tmp2
