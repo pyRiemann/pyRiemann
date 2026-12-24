@@ -46,10 +46,19 @@ def test_ajd_init(method, use_init, get_mats_params):
     """Test init for ajd algos"""
     n_matrices, n_channels = 6, 4
     X, _, evecs = get_mats_params(n_matrices, n_channels, "spd")
-    if use_init:
-        ajd(X, method=method, init=evecs)
-    else:
-        ajd(X, method=method)
+    init = evecs if use_init else None
+    V, D = ajd(X, method=method, init=init)
+    assert D == approx(V @ X @ V.mT)
+
+
+@pytest.mark.parametrize("method", ["ajd_pham", "jade"])
+def test_ajd_init_solution(method, get_mats):
+    """Test that ajd algos stay at the solution when initialized with it"""
+    X = get_mats(6, 4, "spd")
+    V, D = ajd(X, method=method, eps=1e-10)
+    V_, D_ = ajd(X, method=method, init=V, eps=1e-10)
+    assert V_ == approx(V, abs=1e-5)
+    assert D_ == approx(D, abs=1e-5)
 
 
 @pytest.mark.parametrize("method", ["abc", 42])
@@ -64,6 +73,10 @@ def test_ajdpham(kind, get_mats):
     n_matrices, n_channels = 7, 4
     X = get_mats(n_matrices, n_channels, kind)
     V, D = ajd_pham(X)
+    assert D == approx(V @ X @ V.conj().mT)
+
+    init = get_mats(1, n_channels, kind)[0]
+    V, D = ajd_pham(X, init=init)
     assert D == approx(V @ X @ V.conj().mT)
 
 
