@@ -248,7 +248,7 @@ v0.13.dev
   :func:`pyriemann.geometry.ajd.jade` when ``init`` is not None: matrices are now
   transformed by ``init`` before the first iteration. This also affects
   :class:`pyriemann.spatialfilters.AJDC` with ``dim_red={"warm_restart": val}``.
-  :pr:`XXX` by :user:`Supposeduck30`
+  :pr:`556` by :user:`Supposeduck30`
 
 v0.12 (July 2026)
 -----------------
