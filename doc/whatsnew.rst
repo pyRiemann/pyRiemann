@@ -244,6 +244,13 @@ v0.13.dev
   :class:`pyriemann.estimation.Coherences` with ``coh="lagged"``.
   :pr:`549` by :user:`KainanP`
 
+- Correct :class:`pyriemann.stats.PermutationDistance` and
+  :class:`pyriemann.stats.PermutationModel` when ``groups`` is provided and all
+  unique permutations are tested, where labels were permuted across groups,
+  giving wrong p-values. Also avoid an ``OverflowError`` with more than about
+  1000 matrices.
+  :pr:`552` by :user:`Konseptt`
+
 v0.12 (July 2026)
 -----------------
 
