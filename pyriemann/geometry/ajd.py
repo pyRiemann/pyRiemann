@@ -35,8 +35,8 @@ def jade(X, *, init=None, eps=1e-8, n_iter_max=100):
     X : ndarray, shape (n_matrices, n, n)
         Set of symmetric matrices to diagonalize.
     init : None | ndarray, shape (n, n), default=None
-        Initialization for the diagonalizer, an orthogonal matrix, with the
-        same convention as the outputed V.
+        Initialization for the diagonalizer, an orthogonal matrix with the
+        same convention as the output V: iterations start from init X init^T.
 
         .. versionadded:: 0.4
     eps : float, default=1e-8
@@ -125,8 +125,8 @@ def jade(X, *, init=None, eps=1e-8, n_iter_max=100):
 
 
 @deprecated(
-    "rjd() is deprecated and will be removed in 0.15.0; please use jade()."
-    "Be careful, outputed diagonalizer is transposed."
+    "rjd() is deprecated and will be removed in 0.15.0; please use jade(). "
+    "Be careful, outputed diagonalizer and init are transposed."
 )
 def rjd(X, *, init=None, eps=1e-8, n_iter_max=100):
     return jade(X, init=init, eps=eps, n_iter_max=n_iter_max)

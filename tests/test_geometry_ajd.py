@@ -46,7 +46,7 @@ def test_ajd_init(method, use_init, get_mats_params):
     """Test init for ajd algos"""
     n_matrices, n_channels = 6, 4
     X, _, evecs = get_mats_params(n_matrices, n_channels, "spd")
-    init = evecs if use_init else None
+    init = evecs.mT if use_init else None  # joint diagonalizer of X
     V, D = ajd(X, method=method, init=init)
     assert D == approx(V @ X @ V.mT)
 
