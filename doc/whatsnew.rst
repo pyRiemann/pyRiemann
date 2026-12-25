@@ -244,6 +244,11 @@ v0.13.dev
   :class:`pyriemann.estimation.Coherences` with ``coh="lagged"``.
   :pr:`549` by :user:`KainanP`
 
+- Correct ``get_src_expl_var()`` of :class:`pyriemann.spatialfilters.AJDC`, which used
+  elementwise instead of matrix products, and ignored the covariances between
+  channels. The returned explained variances change.
+  :pr:`557` by :user:`M-Colley`
+
 v0.12 (July 2026)
 -----------------
 
