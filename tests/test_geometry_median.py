@@ -44,6 +44,18 @@ def test_median_weight_zero(kind, median, get_mats, get_weights):
     assert M == approx(Mw, rel=1e-6, abs=1e-8)
 
 
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+@pytest.mark.parametrize("scale", [1e-12, 1e6])
+@pytest.mark.parametrize("median", [median_euclid, median_riemann])
+def test_median_scale(kind, scale, median, get_mats):
+    """Medians are equivariant to scale, see #429 and #537"""
+    n_matrices, n_channels = 10, 4
+    X = get_mats(n_matrices, n_channels, kind)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        assert median(scale * X) / scale == approx(median(X))
+
+
 @pytest.mark.parametrize("median", [median_euclid, median_riemann])
 def test_median_warning_convergence(median, get_mats):
     """Test warning for convergence not reached"""

@@ -114,7 +114,7 @@ def _tyl(X, **kwds):
     return covariance_mest(X, "tyl", **kwds)
 
 
-def covariance_mest(X, m_estimator, *, init=None, tol=10e-3, n_iter_max=50,
+def covariance_mest(X, m_estimator, *, init=None, tol=1e-2, n_iter_max=50,
                     assume_centered=False, q=0.9, nu=5, norm="trace"):
     r"""Robust M-estimators.
 
@@ -144,7 +144,7 @@ def covariance_mest(X, m_estimator, *, init=None, tol=10e-3, n_iter_max=50,
     init : None | ndarray, shape (n_channels, n_channels), default=None
         A matrix used to initialize the algorithm.
         If None, the sample covariance matrix is used.
-    tol : float, default=10e-3
+    tol : float, default=1e-2
         The tolerance to stop the fixed point estimation.
     n_iter_max : int, default=50
         The maximum number of iterations.

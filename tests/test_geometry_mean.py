@@ -7,7 +7,8 @@ import pytest
 from scipy.stats import hmean, gmean as gmean_sp
 
 from conftest import to_backend, to_numpy, approx, assert_array_equal
-from pyriemann.geometry.base import ctranspose, invsqrtm, logm, sqrtm
+from pyriemann.geometry.base import ctranspose, expm, invsqrtm, logm, sqrtm
+from pyriemann.geometry.distance import distance_riemann
 from pyriemann.geometry.geodesic import geodesic_riemann
 from pyriemann.geometry.mean import (
     gmean,
@@ -207,6 +208,76 @@ def test_mean_convergence_path(mean, get_mats):
     n_matrices, n_channels = 3, 2
     X = get_mats(n_matrices, n_channels, "spd")
     assert mean(X, tol=0) == approx(mean(X))
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+@pytest.mark.parametrize("scale", [1e-12, 1e6])
+@pytest.mark.parametrize("mean", [
+    mean_ale,
+    mean_logdet,
+    # at the default tol, it reaches maxiter on these matrices
+    pytest.param(partial(mean_thompson, tol=1e-3), id="mean_thompson"),
+    mean_wasserstein,
+    pytest.param(
+        partial(mean_wasserstein, rank=2), id="mean_wasserstein_rank"
+    ),
+])
+def test_mean_default_scale(kind, scale, mean, get_mats):
+    """Default criteria make the means equivariant to scale, see #537"""
+    n_matrices, n_channels = 10, 4
+    X = get_mats(n_matrices, n_channels, kind)
+    assert mean(scale * X) / scale == approx(mean(X))
+
+
+@pytest.mark.parametrize("mean, tol", [
+    (mean_ale, 1e-6),
+    (mean_logdet, 1e-4),
+    (mean_thompson, 1e-3),
+    (mean_wasserstein, 1e-6),
+])
+def test_mean_crit_step(mean, tol, get_mats):
+    """The mean stops at the first iterate whose affine-invariant distance to
+    the previous one, the step length, is below tol, see #537. Matrices are
+    scaled, so that a criterion with a unit stops at another iterate"""
+    X = 1e3 * get_mats(10, 4, "spd")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        M_prev = mean(X, tol=0, maxiter=0)
+        for k in range(1, 20):
+            M = mean(X, tol=0, maxiter=k)
+            if distance_riemann(M, M_prev) <= tol:
+                break
+            M_prev = M
+        else:
+            pytest.fail("no step length below tol in 20 iterations")
+    assert_array_equal(mean(X, tol=tol), M)
+
+
+@pytest.mark.parametrize("mean", [mean_logdet, mean_wasserstein])
+def test_mean_crit_step_ill_conditioned(mean, rndstate):
+    """The step length stops the mean of matrices of condition number 1e8,
+    see #545"""
+    n_matrices, n = 20, 20
+    Q, _ = np.linalg.qr(rndstate.randn(n, n))
+    C12 = (Q * 1e8 ** np.linspace(-0.25, 0.25, n)) @ Q.T
+    S = rndstate.randn(n_matrices, n, n) / np.sqrt(n)
+    X = C12 @ expm((S + S.transpose(0, 2, 1)) / 2) @ C12
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        mean(X)
+
+
+def test_mean_logdet_singular_init(get_mats):
+    """A singular init gives an infinite first step length, see #537"""
+    n_channels = 4
+    X = get_mats(5, n_channels, "spd")
+    xp = get_namespace(X)
+    init = xp.eye(n_channels, dtype=X.dtype, device=device(X))
+    init[-1, -1] = 0
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # log(0)
+        M = mean_logdet(X, init=init)
+    assert M == approx(mean_logdet(X))
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
@@ -741,6 +812,35 @@ def test_mean_wasserstein_rank_commuting(kindQ, get_mats, rndstate, backend):
     assert mean_wasserstein(X[[0, 0, 0]], rank=rank) == approx(X[0])
 
 
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_mean_wasserstein_rank_full_singular_init(kind, get_mats):
+    """With rank given, a SPSD/HPSD init is accepted, without warning"""
+    n_channels = 4
+    X = get_mats(5, n_channels, kind)
+    xp = get_namespace(X)
+    init = xp.eye(n_channels, dtype=X.dtype, device=device(X))
+    init[-1, -1] = 0
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        M = mean_wasserstein(X, rank=n_channels, init=init)
+    assert M == approx(mean_wasserstein(X))
+
+
+@pytest.mark.parametrize("kindQ", ["orth", "unit"])
+def test_mean_wasserstein_ill_conditioned(kindQ, get_mats, rndstate, backend):
+    """Commuting inputs, mean of condition number 1e6, see #537:
+    M = Q diag((mean_i sqrt(d_i))^2) Q^H. Iterating with the logarithmic and
+    exponential maps, the mean stalled at a distance about 1e-5 from it."""
+    n_matrices, n = 5, 4
+    Q = get_mats(1, n, kindQ)[0]
+    d = np.logspace(-3, 3, n) * rndstate.uniform(0.5, 2, (n_matrices, n))
+    d = to_backend(d, backend)
+    xp = get_namespace(Q)
+    X = xp.stack([(Q * d[i]) @ ctranspose(Q) for i in range(n_matrices)])
+    expected = (Q * xp.mean(xp.sqrt(d), axis=0) ** 2) @ ctranspose(Q)
+    assert distance_riemann(mean_wasserstein(X), expected) < 1e-8
+
+
 @pytest.mark.parametrize("kindQ", ["orth", "unit"])
 def test_mean_wasserstein_rank_untruncated(kindQ, get_mats, backend):
     """Full-rank commuting inputs, rank 2: keep the 2 largest components of
@@ -772,6 +872,28 @@ def test_mean_wasserstein_rank_output(kind, get_mats):
         assert int(xp.sum(ev > 1e-8 * xp.max(ev))) == 2
 
 
+def test_mean_wasserstein_singular_mean():
+    """Without common kernel, the mean of u u^T and v v^T is singular: it is
+    the midpoint w w^T of their geodesic, with w = (u + v) / 2, see #537"""
+    u, v = np.array([1., 0.]), np.array([1., 1.]) / np.sqrt(2)
+    X = np.stack([np.outer(u, u), np.outer(v, v)])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        M = mean_wasserstein(X)
+    w = (u + v) / 2
+    assert M == approx(np.outer(w, w))
+
+
+@pytest.mark.parametrize("dtype", ["float32", "int64"])
+def test_mean_wasserstein_dtype(dtype):
+    """Float32 and integer matrices, mean of condition number 1e8: their
+    Euclidean mean is positive definite in the precision of computations"""
+    d = np.array([[1, 1e4, 1e8], [4, 4e4, 4e8]])
+    X = np.stack([np.diag(di) for di in d]).astype(dtype)
+    M = mean_wasserstein(X)
+    assert M == approx(np.diag(np.mean(np.sqrt(d), axis=0) ** 2))
+
+
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 def test_mean_wasserstein_rank_common_kernel(kind, get_mats):
     """Non-commuting inputs with a common kernel, as EEG with average
@@ -782,12 +904,27 @@ def test_mean_wasserstein_rank_common_kernel(kind, get_mats):
     ones = xp.ones((n, 1), dtype=S.dtype, device=device(S))
     P = xp.eye(n, dtype=S.dtype, device=device(S)) - ones @ ones.T / n
     X = P @ S @ P
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="common kernel"):
         mean_wasserstein(X)
     M = mean_wasserstein(X, rank=n - 1, maxiter=500)
     assert M @ ones == approx(xp.zeros_like(ones))
     ev = xp.linalg.eigvalsh(M)
     assert int(xp.sum(ev > 1e-8 * xp.max(ev))) == n - 1
+
+
+def test_mean_wasserstein_rank_crit_step_slow():
+    """PSD inputs, slow linear convergence: the relative step underestimates
+    the error left, the step corrected by its contraction does not, see #537
+    """
+    rs = np.random.RandomState(1)
+    n_matrices, n = 3, 4
+    Y = rs.randn(n_matrices, n, n - 1) * np.sqrt(np.logspace(0, 4, n - 1))
+    X = Y @ Y.transpose(0, 2, 1)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        expected = mean_wasserstein(X, rank=n - 1, tol=0, maxiter=4000)
+    M = mean_wasserstein(X, rank=n - 1, tol=1e-8)
+    assert np.linalg.norm(M - expected) <= 2e-8 * np.linalg.norm(expected)
 
 
 def test_mean_wasserstein_rank_error(get_mats):
