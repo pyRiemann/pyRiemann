@@ -231,6 +231,11 @@ v0.13.dev
   as a key of ``domain_weight`` must pass the full name.
   :pr:`548` by :user:`M-Colley`
 
+- Correct ``sample()`` of :class:`pyriemann.clustering.GaussianMixture`, which drew all
+  components with equal probability, ignoring ``weights_``. Samples for a
+  given ``random_state`` change.
+  :pr:`559` by :user:`M-Colley`
+
 - Return Hermitian matrices from :func:`pyriemann.geometry.mean.mean_harmonic`,
   :func:`pyriemann.geometry.mean.mean_logdet` and :func:`pyriemann.geometry.mean.mean_power`
   with ``p > 0``. Their inverses, computed with ``solve``, had an antisymmetric part
