@@ -1027,7 +1027,9 @@ class GaussianMixture(SpdClustMixin, BaseEstimator):
             <https://openreview.net/pdf?id=EhStXG4dCS>`_
             T. de Surrel, F. Lotte, S. Chevallier, and F. Yger. ICML, 2025
         """  # noqa
-        y = self._random_state.randint(self.n_components, size=(n_matrices,))
+        y = self._random_state.choice(
+            self.n_components, size=n_matrices, p=self.weights_
+        )
 
         means, covariances = self.means_, self.covariances_
         n_channels = means.shape[-1]
