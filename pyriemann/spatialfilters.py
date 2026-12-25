@@ -885,9 +885,12 @@ class AJDC(BaseEstimator):
 
         src_var = np.zeros((X.shape[0], self.n_sources_))
         for s in range(self.n_sources_):
+            source_filter = np.outer(
+                self.backward_filters_[:, s],
+                self.forward_filters_[s],
+            )
             src_var[:, s] = np.trace(
-                self.backward_filters_[:, s] * self.forward_filters_[s].T * cov
-                * self.forward_filters_[s] * self.backward_filters_[:, s].T,
+                source_filter @ cov @ source_filter.T,
                 axis1=-2,
                 axis2=-1,
             )
