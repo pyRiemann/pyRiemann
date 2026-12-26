@@ -281,6 +281,8 @@ def test_cross_spectrum_errors(rndstate):
         cross_spectrum(X, overlap=0)
     with pytest.raises(ValueError):  # overlap >= 1
         cross_spectrum(X, overlap=1)
+    with pytest.raises(ValueError, match="too high"):  # step < 1
+        cross_spectrum(X, window=4, overlap=0.9)
     with pytest.raises(ValueError):  # fmin > fmax
         cross_spectrum(X, fs=128, fmin=20, fmax=10)
     with pytest.raises(ValueError):  # fmax > fs/2

@@ -248,6 +248,8 @@ v0.13.dev
   which was one sample too short when ``(1 - overlap) * window`` is an integer
   that floats round down, like ``overlap=0.8`` or ``overlap=0.9`` with ``window=100``,
   and was zero with ``window=10`` and ``overlap=0.9``, raising a ``ZeroDivisionError``.
+  Raise a ``ValueError`` when ``overlap`` is too high for ``window``,
+  like ``overlap=0.9`` with ``window=4``.
   This also affects :func:`pyriemann.geometry.covariance.coherence`,
   :class:`pyriemann.estimation.CrossSpectra`, :class:`pyriemann.estimation.CoSpectra`
   and :class:`pyriemann.estimation.Coherences`.

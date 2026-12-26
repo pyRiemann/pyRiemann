@@ -737,6 +737,11 @@ def cross_spectrum(X, window=128, overlap=0.75, fmin=None, fmax=None, fs=None):
     # round off the floating-point error before truncating, as
     # (1.0 - 0.8) * 100 is 19.999999999999996
     step = int(round((1.0 - overlap) * window, 8))
+    if step < 1:
+        raise ValueError(
+            f"Value overlap is too high for window={window}, "
+            "windows must be at least one sample apart"
+        )
     n_windows = int((n_times - window) / step + 1)
     win = hann_window(window, like=X)
 
