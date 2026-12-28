@@ -244,6 +244,11 @@ v0.13.dev
   :class:`pyriemann.estimation.Coherences` with ``coh="lagged"``.
   :pr:`549` by :user:`KainanP`
 
+- Fix :class:`pyriemann.transfer.TLRotate` failing in tangent space when a
+  source class has fewer vectors than ``n_clusters``. It now falls back to
+  class means before fitting PCA, regardless of class order.
+  :pr:`560` by :user:`cyanseek`
+
 v0.12 (July 2026)
 -----------------
 
