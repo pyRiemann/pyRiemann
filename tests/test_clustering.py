@@ -386,6 +386,29 @@ def test_meanshift(kernel, bandwidth, metric, get_mats, capsys):
     assert capsys.readouterr().out == ""
 
 
+def test_meanshift_normal_kernel():
+    """Test that normal kernel finds the mode of the Gaussian density"""
+    x = np.array([1.0, 1.2, 1.5, 2.0, 3.0, 4.5])
+    bandwidth = 1.0
+    clt = MeanShift(
+        kernel="normal",
+        bandwidth=bandwidth,
+        metric="euclid",
+        tol=1e-10,
+        max_iter=1000,
+    )
+    clt.fit(x[:, np.newaxis, np.newaxis])
+
+    # with 1x1 matrices and Euclidean metric, the modes are the modes of
+    # the Gaussian kernel density estimate of standard deviation bandwidth
+    grid = np.linspace(0, 6, 60001)
+    kde = np.sum(
+        np.exp(-(grid[:, np.newaxis] - x) ** 2 / (2 * bandwidth ** 2)), axis=1
+    )
+    is_mode = (kde[1:-1] > kde[:-2]) & (kde[1:-1] > kde[2:])
+    assert clt.modes_[:, 0, 0] == approx(grid[1:-1][is_mode], abs=1e-3)
+
+
 def test_gaussian(get_mats, get_weights):
     n_matrices, n = 13, 3
     X = get_mats(n_matrices, n, "spd")
