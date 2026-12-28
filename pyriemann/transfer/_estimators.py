@@ -823,7 +823,8 @@ class TLRotate(TransformerMixin, BaseEstimator):
         X_tgt = X[domains == self.target_domain]
         y_tgt = y_enc[domains == self.target_domain]
         weights_tgt = sample_weight[domains == self.target_domain]
-        n_classes = len(np.unique(y_tgt))
+        classes, counts_tgt = np.unique(y_tgt, return_counts=True)
+        n_classes = len(classes)
 
         if self.n_components == "max":
             self._n_components = X.shape[1]
@@ -838,32 +839,36 @@ class TLRotate(TransformerMixin, BaseEstimator):
         source_domains = source_domains[source_domains != self.target_domain]
         for d in source_domains:
             y_src = y_enc[domains == d]
-            if len(np.unique(y_src)) != n_classes:
+            _, counts_src = np.unique(y_src, return_counts=True)
+            if len(counts_src) != n_classes:
                 raise ValueError(
                     f"Number of classes in source domain {d} does not match"
                 )
 
-            # fit_transf(src) then transf(tgt), because more src data than tgt
-            anchors_src, is_valid_src = self._get_anchors(
+            # Both domains must use the same anchors. Check before fitting
+            # any PCA so the target cannot use an unfitted source PCA.
+            use_clusters = True
+            if counts_src.min() < self.n_clusters:
+                warnings.warn(f"Not enough vectors for source domain {d}")
+                use_clusters = False
+            if counts_tgt.min() < self.n_clusters:
+                warnings.warn("Not enough vectors for target domain")
+                use_clusters = False
+
+            anchors_src = self._get_anchors(
                 X[domains == d],
                 y_src,
                 sample_weight[domains == d],
+                use_clusters,
                 fit_pca=True,
             )
-            anchors_tgt, is_valid_tgt = self._get_anchors(
+            anchors_tgt = self._get_anchors(
                 X_tgt,
                 y_tgt,
                 weights_tgt,
+                use_clusters,
                 fit_pca=False,
             )
-
-            if not is_valid_src or not is_valid_tgt:
-                anchors_src = anchors_src[:n_classes]
-                anchors_tgt = anchors_tgt[:n_classes]
-                if not is_valid_src:
-                    warnings.warn(f"Not enough vectors for source domain {d}")
-                if not is_valid_tgt:
-                    warnings.warn("Not enough vectors for target domain")
 
             self.rotations_[d] = _get_rotation_tangentspace(
                 anchors_src,
@@ -871,18 +876,20 @@ class TLRotate(TransformerMixin, BaseEstimator):
                 self.expl_var,
             )
 
-    def _get_anchors(self, X, y, sample_weight, fit_pca):
+    def _get_anchors(self, X, y, sample_weight, use_clusters, fit_pca):
         """Get anchors.
 
         It computes anchors for each class of each domain, ie class means and
         clusters along principal components.
         """
-        is_valid = True
         classes = np.unique(y)
         anchors = np.array([
             np.average(X[y == c], axis=0, weights=sample_weight[y == c])
             for c in classes
         ])
+
+        if not use_clusters:
+            return anchors
 
         for i, c in enumerate(classes):
             Xc = X[y == c]
@@ -891,9 +898,6 @@ class TLRotate(TransformerMixin, BaseEstimator):
             if fit_pca:
                 self._src_pca[i].fit(Xc)
 
-            if n_vectors_c < self.n_clusters:
-                is_valid = False
-                break
             r = n_vectors_c / self.n_clusters
 
             Xc_pca = self._src_pca[i].transform(Xc)
@@ -905,7 +909,7 @@ class TLRotate(TransformerMixin, BaseEstimator):
                 ]
                 anchors = np.vstack([anchors, anchor])
 
-        return anchors, is_valid
+        return anchors
 
     def transform(self, X):
         """Rotate in the target domain, ie do nothing.

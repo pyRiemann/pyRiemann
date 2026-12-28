@@ -518,6 +518,23 @@ def test_tlrotate_tangentspace(rndstate, get_weights, expl_var,
     assert_array_equal(X_rot, X)
 
 
+@pytest.mark.parametrize("small_domain", ["src", "tgt"])
+def test_tlrotate_few_vectors(rndstate, small_domain):
+    """Fall back to class means if one class has too few vectors."""
+    X = rndstate.randn(14, 2)
+    y = np.repeat([0, 1, 0, 1], [2, 4, 4, 4])
+    other = "tgt" if small_domain == "src" else "src"
+    domains = np.repeat([small_domain, other], [6, 8])
+    _, y_enc = encode_domains(X, y, domains)
+
+    with pytest.warns(UserWarning, match="Not enough vectors"):
+        X_rot = TLRotate(target_domain="tgt").fit_transform(X, y_enc)
+
+    # One cluster per class repeats the class means.
+    ref = TLRotate(target_domain="tgt", n_clusters=1)
+    assert_array_almost_equal(X_rot, ref.fit_transform(X, y_enc))
+
+
 def test_tlrotate_tangentspace_recovers_rotation(rndstate):
     """Test that rotating vectors brings source domain onto target domain"""
     n_ts, n_vectors_d = 4, 60
