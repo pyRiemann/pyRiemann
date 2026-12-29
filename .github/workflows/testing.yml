@@ -17,7 +17,12 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ['3.11', '3.12', '3.13']
-        os: [ubuntu-latest, macOS-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
+        # one macOS job: hosted macOS runners are often unavailable, see
+        # https://github.com/actions/runner-images/issues/15291
+        include:
+          - os: macOS-latest
+            python-version: '3.13'
 
     steps:
     - uses: actions/checkout@v2
