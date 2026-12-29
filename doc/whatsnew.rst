@@ -58,11 +58,6 @@ v0.13.dev
   same array returned different outputs.
   :pr:`482` by :user:`adityasingh2400`
 
-- Fix :func:`pyriemann.geometry.ajd.ajd_pham` for HPD matrices, whose Newton
-  step was divided by :math:`\omega` instead of :math:`\omega - 1`, so that it
-  converged slowly and stopped at ``n_iter_max`` with a warning.
-  :pr:`554` by :user:`sylvchev`
-
 - Correct :func:`pyriemann.geometry.mean.mean_alm` and :func:`pyriemann.geometry.mean.mean_bmp`
   for two matrices, which were using a wrong position on the geodesic when ``sample_weight`` is not uniform.
   :pr:`480` by :user:`adityasingh2400`
@@ -259,6 +254,11 @@ v0.13.dev
   :class:`pyriemann.estimation.CrossSpectra`, :class:`pyriemann.estimation.CoSpectra`
   and :class:`pyriemann.estimation.Coherences`.
   :pr:`551` by :user:`Egbertjing`
+
+- Fix :func:`pyriemann.geometry.ajd.ajd_pham` for HPD matrices, whose Newton
+  step was divided by :math:`\omega` instead of :math:`\omega - 1`, so that it
+  converged slowly and stopped at ``n_iter_max`` with a warning.
+  :pr:`554` by :user:`sylvchev`
 
 v0.12 (July 2026)
 -----------------
