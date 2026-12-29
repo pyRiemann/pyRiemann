@@ -61,7 +61,7 @@ v0.13.dev
 - Fix :func:`pyriemann.geometry.ajd.ajd_pham` for HPD matrices, whose Newton
   step was divided by :math:`\omega` instead of :math:`\omega - 1`, so that it
   converged slowly and stopped at ``n_iter_max`` with a warning.
-  :pr:`XXX` by :user:`sylvchev`
+  :pr:`554` by :user:`sylvchev`
 
 - Correct :func:`pyriemann.geometry.mean.mean_alm` and :func:`pyriemann.geometry.mean.mean_bmp`
   for two matrices, which were using a wrong position on the geodesic when ``sample_weight`` is not uniform.
