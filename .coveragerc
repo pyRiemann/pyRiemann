@@ -1,12 +1,16 @@
 [run]
 branch = True
-source =
+source_pkgs =
     pyriemann
+
+[paths]
+source =
+    pyriemann/
+    */site-packages/pyriemann/
 
 [report]
 omit =
     */python?.?/*
-    */site-packages/*
     */setup.py
     */tests/*
     */examples/*
