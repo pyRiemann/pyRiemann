@@ -255,6 +255,10 @@ v0.13.dev
   and :class:`pyriemann.estimation.Coherences`.
   :pr:`551` by :user:`Egbertjing`
 
+- Compute the full-rank :func:`pyriemann.geometry.mean.mean_wasserstein` as the
+  fixed-rank mean of rank n, more accurate on ill-conditioned matrices.
+  :pr:`XXX` by :user:`sylvchev`
+
 v0.12 (July 2026)
 -----------------
 
