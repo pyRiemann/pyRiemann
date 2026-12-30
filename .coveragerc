@@ -1,8 +1,24 @@
+[run]
+branch = True
+source_pkgs =
+    pyriemann
+
+[paths]
+source =
+    pyriemann/
+    */site-packages/pyriemann/
+
 [report]
-include = */pyriemann/*
 omit =
     */python?.?/*
-    */site-packages/pytest/*
     */setup.py
     */tests/*
     */examples/*
+    */.venv/*
+show_missing = True
+
+[html]
+directory = htmlcov
+
+[xml]
+output = coverage.xml
