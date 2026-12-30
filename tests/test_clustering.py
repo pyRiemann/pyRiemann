@@ -400,10 +400,10 @@ def test_meanshift_normal_kernel():
     clt.fit(x[:, np.newaxis, np.newaxis])
 
     # with 1x1 matrices and Euclidean metric, the modes are the modes of
-    # the Gaussian kernel density estimate of standard deviation bandwidth
+    # the kernel density estimate of profile exp(-d^2 / bandwidth^2)
     grid = np.linspace(0, 6, 60001)
     kde = np.sum(
-        np.exp(-(grid[:, np.newaxis] - x) ** 2 / (2 * bandwidth ** 2)), axis=1
+        np.exp(-((grid[:, np.newaxis] - x) / bandwidth) ** 2), axis=1
     )
     is_mode = (kde[1:-1] > kde[:-2]) & (kde[1:-1] > kde[2:])
     assert clt.modes_[:, 0, 0] == approx(grid[1:-1][is_mode], abs=1e-3)

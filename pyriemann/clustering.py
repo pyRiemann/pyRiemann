@@ -423,7 +423,7 @@ class KmeansPerClassTransform(SpdTransfMixin, BaseEstimator):
 @np.vectorize
 def kernel_normal(x):
     # x is the squared distance divided by the squared bandwidth
-    return np.exp(- x / 2)
+    return np.exp(- x)
 
 
 @np.vectorize

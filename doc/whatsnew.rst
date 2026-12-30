@@ -246,9 +246,8 @@ v0.13.dev
 
 - Correct kernel ``"normal"`` of :class:`pyriemann.clustering.MeanShift`,
   which weighted each matrix by :math:`\exp(-d^4 / h^4)` instead of
-  :math:`\exp(-d^2 / (2 h^2))`, where :math:`d` is the distance to the mode
-  and :math:`h` the bandwidth, so that the modes were not those of a Gaussian
-  kernel density.
+  :math:`\exp(-d^2 / h^2)`, with :math:`d` the distance to the mode and
+  :math:`h` the bandwidth.
   :pr:`561` by :user:`jokeronboston`
 
 v0.12 (July 2026)
