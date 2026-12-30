@@ -662,6 +662,8 @@ class TLRotate(TransformerMixin, BaseEstimator):
         If "max", all components are kept.
     n_clusters : int, default=3
         For inputs in tangent space, number of clusters used to split data.
+        If a class of the source or target domain has fewer vectors than
+        ``n_clusters``, only the class means are used, with a warning.
     tol_step : float, default=1e-9
         For inputs in manifold, stopping criterion based on the norm of
         the descent direction.
