@@ -1,12 +1,13 @@
 """ Local functions for SSVEP examples """
 
-import os
+from urllib.request import urlretrieve
 
 from mne import create_info
-from mne.datasets import fetch_dataset
 from mne.io import RawArray
 import numpy as np
+import pooch
 
+from pyriemann.utils._data import get_data_path
 
 DATASET_URL = "https://zenodo.org/records/2392979/files/"
 
@@ -51,7 +52,7 @@ SSVEP_HASHES = {
 
 
 def download_data(subject=1, session=1):
-    """Download data for SSVEP examples using MNE
+    """Download data for SSVEP examples
 
     Parameters
     ----------
@@ -66,21 +67,14 @@ def download_data(subject=1, session=1):
         Path to downloaded data
     """
     fname = f"subject{subject:02d}_run{session + 1}_raw.fif"
-    url = f"{DATASET_URL}{fname}"
-    # local path of the legacy URL zenodo.org/record/..., where cached copies
-    # of the data are, as in the documentation build
-    archive_name = ["record", "2392979", "files", fname]
-    dataset_params = {
-        "dataset_name": "ssvep",
-        "archive_name": "/".join(archive_name),
-        "hash": SSVEP_HASHES[fname],
-        "url": url,
-        "folder_name": "MNE-ssvepexo-data",
-        "config_key": "MNE_DATASETS_SSVEPEXO_PATH"
-    }
-    data_path = fetch_dataset(dataset_params, force_update=True)
-
-    return os.path.join(data_path, *archive_name)
+    return pooch.retrieve(
+        url=f"{DATASET_URL}{fname}",
+        known_hash=SSVEP_HASHES[fname],
+        fname=fname,
+        path=get_data_path("ssvep"),
+        # Zenodo refuses the default downloader of pooch on Read the Docs
+        downloader=lambda url, output_file, _: urlretrieve(url, output_file),
+    )
 
 
 def bandpass_filter(raw, l_freq, h_freq, method="iir", verbose=False):
