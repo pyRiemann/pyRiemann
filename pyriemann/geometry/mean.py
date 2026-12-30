@@ -1198,7 +1198,7 @@ def _mean_wasserstein_fixed_rank(
 
 @_vectorize_nd(n_axes=3)
 def mean_wasserstein(
-    X, tol=1e-8, maxiter=2500, init=None, sample_weight=None, rank=None,
+    X, tol=1e-8, maxiter=500, init=None, sample_weight=None, rank=None,
 ):
     r"""Mean of SPSD/HPSD matrices according to the Wasserstein metric.
 
@@ -1223,7 +1223,7 @@ def mean_wasserstein(
         convergence of rate rho, slow on singular inputs.
 
         .. versionchanged:: 0.13
-    maxiter : int, default=2500
+    maxiter : int, default=500
         Maximum number of iterations.
     init : None | ndarray, shape (n, n), default=None
         A SPD/HPD matrix used to initialize the gradient descent.
