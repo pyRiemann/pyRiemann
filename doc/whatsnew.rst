@@ -244,13 +244,6 @@ v0.13.dev
   :class:`pyriemann.estimation.Coherences` with ``coh="lagged"``.
   :pr:`549` by :user:`KainanP`
 
-- Correct :class:`pyriemann.stats.PermutationDistance` and
-  :class:`pyriemann.stats.PermutationModel` when ``groups`` is provided and all
-  unique permutations are tested, where labels were permuted across groups,
-  giving wrong p-values. Also avoid an ``OverflowError`` with more than about
-  1000 matrices.
-  :pr:`552` by :user:`Konseptt`
-
 - Correct the step between windows of :func:`pyriemann.geometry.covariance.cross_spectrum`,
   which was one sample too short when ``(1 - overlap) * window`` is an integer
   that floats round down, like ``overlap=0.8`` or ``overlap=0.9`` with ``window=100``,
@@ -261,6 +254,13 @@ v0.13.dev
   :class:`pyriemann.estimation.CrossSpectra`, :class:`pyriemann.estimation.CoSpectra`
   and :class:`pyriemann.estimation.Coherences`.
   :pr:`551` by :user:`Egbertjing`
+
+- Correct :class:`pyriemann.stats.PermutationDistance` and
+  :class:`pyriemann.stats.PermutationModel` when ``groups`` is provided and all
+  unique permutations are tested, where labels were permuted across groups,
+  giving wrong p-values. Also avoid an ``OverflowError`` with more than about
+  1000 matrices.
+  :pr:`552` by :user:`Konseptt`
 
 v0.12 (July 2026)
 -----------------
