@@ -31,6 +31,10 @@ from pyriemann.geometry.mean import (
     maskedmean_riemann,
     nanmean_riemann,
 )
+from pyriemann.geometry.tangentspace import (
+    exp_map_wasserstein,
+    log_map_wasserstein,
+)
 from pyriemann.geometry.test import is_hermitian, is_sym_pos_def
 
 
@@ -715,6 +719,32 @@ def test_mean_riemann_check_raise():
     with pytest.warns(RuntimeWarning):
         with pytest.raises(ValueError):
             mean_riemann(X)
+
+
+def _mean_wasserstein_maps(X, sample_weight, tol=1e-8, maxiter=50):
+    """Reference implementation of the Wasserstein mean
+
+    Gradient descent with the logarithmic and exponential maps: easier to read
+    than mean_wasserstein, but less accurate on ill-conditioned matrices.
+    """
+    xp = get_namespace(X)
+    sample_weight = sample_weight / xp.sum(sample_weight)
+    M = mean_euclid(X, sample_weight=sample_weight)
+    for _ in range(maxiter):
+        X_ts = log_map_wasserstein(X, M)  # project matrices at the mean
+        J = xp.tensordot(sample_weight, X_ts, axes=([0], [0]))  # average them
+        M = exp_map_wasserstein(J, M)  # move the mean along this average
+        if xp.linalg.matrix_norm(J) <= tol:
+            break
+    return M
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_mean_wasserstein_maps(kind, get_mats, get_weights):
+    n_matrices, n_channels = 10, 3
+    X, w = get_mats(n_matrices, n_channels, kind), get_weights(n_matrices)
+    M = mean_wasserstein(X, sample_weight=w)
+    assert M == approx(_mean_wasserstein_maps(X, w), rel=1e-10)
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
