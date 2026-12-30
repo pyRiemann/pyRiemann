@@ -257,7 +257,7 @@ v0.13.dev
 
 - Compute the full-rank :func:`pyriemann.geometry.mean.mean_wasserstein` as the
   fixed-rank mean of rank n, more accurate on ill-conditioned matrices.
-  :pr:`XXX` by :user:`sylvchev`
+  :pr:`562` by :user:`sylvchev`
 
 v0.12 (July 2026)
 -----------------
