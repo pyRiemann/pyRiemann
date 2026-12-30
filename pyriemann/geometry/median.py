@@ -52,8 +52,9 @@ def median_euclid(X, *, tol=1e-5, maxiter=50, init=None, weights=None):
     .. versionchanged:: 0.12
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
-        Correct estimation for identical matrices, and stop on the relative
-        update, so that the median is equivariant to the scale of matrices.
+        Correct estimation for identical matrices.
+        Change stopping criterion using relative update,
+        so that the median is equivariant to the scale of matrices.
 
     References
     ----------
