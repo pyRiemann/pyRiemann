@@ -2,9 +2,14 @@
 
 import warnings
 
+from array_api_compat import (
+    array_namespace as get_namespace,
+    device as xpd,
+)
 import numpy as np
 
 from ..datasets import sample_gaussian
+from ..geometry._backend import from_numpy
 from ..geometry.base import (
     _symmetrize,
     ctranspose,
@@ -40,10 +45,11 @@ def _retraction(point, tangent_vector, metric):
         J. Townsend, N. Koep and S. Weichwald, Journal of Machine Learning
         Research, 2016
     """
+    xp = get_namespace(point, tangent_vector)
     if metric == "euclid":
         retracted_point = point + tangent_vector
     else:
-        p_inv_tv = np.linalg.solve(point, tangent_vector)
+        p_inv_tv = xp.linalg.solve(point, tangent_vector)
         retracted_point = _symmetrize(
             point + tangent_vector + tangent_vector @ p_inv_tv / 2
         )
@@ -76,12 +82,13 @@ def _norm(point, tangent_vector, metric):
         J. Townsend, N. Koep and S. Weichwald, Journal of Machine Learning
         Research, 2016
     """
+    xp = get_namespace(point, tangent_vector)
     if metric == "euclid":
-        norm = np.linalg.norm(tangent_vector)
+        norm = xp.linalg.vector_norm(tangent_vector)
     else:
-        p_inv_tv = np.linalg.solve(point, tangent_vector)
-        norm = np.sqrt(
-            np.tensordot(
+        p_inv_tv = xp.linalg.solve(point, tangent_vector)
+        norm = xp.sqrt(
+            xp.tensordot(
                 p_inv_tv, ctranspose(p_inv_tv), axes=tangent_vector.ndim
             )
         )
@@ -104,8 +111,9 @@ def _loss(P, Q):
     _ : float
         Kullback-Leibler divergence between P and Q.
     """
-    eye_matrix = np.eye(P.shape[0])
-    return np.sum(P * np.log((P + eye_matrix) / (Q + eye_matrix)))
+    xp = get_namespace(P, Q)
+    eye_matrix = xp.eye(P.shape[0], dtype=P.dtype, device=xpd(P))
+    return xp.sum(P * xp.log((P + eye_matrix) / (Q + eye_matrix)))
 
 
 def _riemannian_gradient(Y, P, Q, Dsq, metric):
@@ -129,12 +137,17 @@ def _riemannian_gradient(Y, P, Q, Dsq, metric):
     grad : ndarray, shape (n_matrices, n_components, n_components)
         Riemannian gradient of the loss of the t-SNE.
     """
+    xp = get_namespace(Y, P, Q, Dsq)
     n_matrices, n_components, _ = Y.shape
     if metric == "riemann":
         Y_invsqrt = invsqrtm(Y)
         Y_sqrt = sqrtm(Y)
 
-    grad = np.zeros((n_matrices, n_components, n_components))
+    grad = xp.zeros(
+        (n_matrices, n_components, n_components),
+        dtype=Y.dtype,
+        device=xpd(Y),
+    )
     for i in range(n_matrices):
 
         if metric == "riemann":
@@ -152,15 +165,15 @@ def _riemannian_gradient(Y, P, Q, Dsq, metric):
                 "metrics."
             )
 
-        grad[i] = 4 * np.sum(
-            ((P[i] - Q[i]) / (1 + Dsq[i]))[:, np.newaxis, np.newaxis]
+        grad[i] = 4 * xp.sum(
+            ((P[i] - Q[i]) / (1 + Dsq[i]))[:, None, None]
             * grad_dist,
             axis=0,
         )
     return grad
 
 
-def _get_initial_solution(n_matrices, n_components, random_state):
+def _get_initial_solution(n_matrices, n_components, random_state, like=None):
     """Generate an initial solution.
 
     Generate an initial solution for the t-SNE optimization by sampling
@@ -174,6 +187,9 @@ def _get_initial_solution(n_matrices, n_components, random_state):
         Dimension of SPD matrices to generate.
     random_state : int, RandomState instance or None
         The seed or random number generator for reproducibility.
+    like : None | ndarray, default=None
+        Reference array used to infer the array-API namespace, dtype and
+        device of the returned matrices.
 
     Returns
     -------
@@ -187,6 +203,8 @@ def _get_initial_solution(n_matrices, n_components, random_state):
         sigma=1.,
         random_state=random_state,
     )
+    if like is not None:
+        return from_numpy(initial_sol, like=like)
     return initial_sol
 
 
@@ -317,6 +335,7 @@ def _get_tsne_embedding(
         n_matrices,
         n_components,
         random_state,
+        like=P,
     )
 
     embedding = _run_minimization(
