@@ -39,6 +39,13 @@ jobs:
     - name: Lint with flake8
       run: |
         flake8 examples tests pyriemann setup.py
-    - name: Test with pytest
+    - name: Test with pytest and coverage
       run: |
-        pytest
+        pytest --cov --cov-report=xml --cov-report=term-missing -q
+    - name: Upload coverage to Codecov
+      uses: codecov/codecov-action@v4
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
+        files: coverage.xml
+        flags: unittests
+        fail_ci_if_error: true
