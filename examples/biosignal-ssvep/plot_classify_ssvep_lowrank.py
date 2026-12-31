@@ -46,9 +46,10 @@ raw = raw.pick("eeg").set_eeg_reference("average", verbose=False)
 
 event_id = {"13 Hz": 2, "17 Hz": 4, "21 Hz": 3, "resting-state": 1}
 raw_ext = extend_signal(raw, [13, 17, 21], 0.1)
+# in microvolts, since the tolerance of the Wasserstein means is absolute
 epochs = Epochs(
     raw_ext, events, event_id, tmin=2, tmax=5, baseline=None
-).get_data(copy=False)
+).get_data(units="uV", copy=False)
 labels = events[:, 2]
 
 covs_scm = Covariances(estimator="scm").transform(epochs)

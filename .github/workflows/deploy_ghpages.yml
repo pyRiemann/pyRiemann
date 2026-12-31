@@ -22,7 +22,7 @@ jobs:
           path: |
             pyriemann_data
             mne_data
-          key: docs-${{ runner.os }}-pyriemann-data-v6
+          key: docs-${{ runner.os }}-pyriemann-data-v7
 
       # Pre-download datasets when cache is cold
       - name: Pre-download datasets (cold cache)
@@ -63,8 +63,8 @@ jobs:
           ssvep_path = get_data_path('ssvep')
           os.makedirs(ssvep_path, exist_ok=True)
           ssvep_files = [
-              ('https://zenodo.org/records/2392979/files/subject12_run2_raw.fif', 'subject12_run2_raw.fif'),
-              ('https://zenodo.org/records/2392979/files/subject12_run5_raw.fif', 'subject12_run5_raw.fif'),
+              ('https://data.nemar.org/nm000123/v2.0.0/sourcedata/subject12_run2_raw.fif', 'subject12_run2_raw.fif'),
+              ('https://data.nemar.org/nm000123/v2.0.0/sourcedata/subject12_run5_raw.fif', 'subject12_run5_raw.fif'),
           ]
 
           # nlp data
@@ -114,7 +114,7 @@ jobs:
           path: |
             pyriemann_data
             mne_data
-          key: docs-${{ runner.os }}-pyriemann-data-v6
+          key: docs-${{ runner.os }}-pyriemann-data-v7
 
       - name: Generate HTML docs
         uses: gcattan/sphinx-action@master
