@@ -883,12 +883,11 @@ class AJDC(BaseEstimator):
 
         cov = est.Covariances().transform(X)
 
-        src_var = np.zeros((X.shape[0], self.n_sources_))
-        for s in range(self.n_sources_):
-            src_var[:, s] = np.trace(
-                self.backward_filters_[:, s] * self.forward_filters_[s].T * cov
-                * self.forward_filters_[s] * self.backward_filters_[:, s].T,
-                axis1=-2,
-                axis2=-1,
-            )
+        # tr(a b^T C b a^T) = ||a||^2 b^T C b, for a = backward_filters_[:, s]
+        # and b = forward_filters_[s]
+        src_var = np.diagonal(
+            self.forward_filters_ @ cov @ self.forward_filters_.T,
+            axis1=-2,
+            axis2=-1,
+        ) * np.sum(self.backward_filters_ ** 2, axis=0)
         return src_var

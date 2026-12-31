@@ -255,6 +255,10 @@ v0.13.dev
   and :class:`pyriemann.estimation.Coherences`.
   :pr:`551` by :user:`Egbertjing`
 
+- Correct ``get_src_expl_var()`` of :class:`pyriemann.spatialfilters.AJDC`,
+  which used elementwise instead of matrix products.
+  :pr:`557` by :user:`M-Colley`
+
 v0.12 (July 2026)
 -----------------
 

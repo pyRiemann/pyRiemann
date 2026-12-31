@@ -1,7 +1,9 @@
 import numpy as np
 from numpy.testing import assert_array_equal
 import pytest
+from pytest import approx
 
+from pyriemann.estimation import Covariances
 from pyriemann.geometry.ajd import jade
 from pyriemann.spatialfilters import Xdawn, CSP, SPoC, BilinearFilter, AJDC
 
@@ -345,6 +347,14 @@ def test_ajdc_get_src_expl_var(rndstate):
     X_new = rndstate.randn(n_matrices, n_channels, n_times)
     v = ajdc.get_src_expl_var(X_new)
     assert v.shape == (n_matrices, ajdc.n_sources_)
+
+    # variance of the signal back-projected from one source at a time
+    sources = ajdc.transform(X_new)
+    for s in range(ajdc.n_sources_):
+        others = [i for i in range(ajdc.n_sources_) if i != s]
+        X_source = ajdc.inverse_transform(sources, supp=others)
+        covs = Covariances().transform(X_source)
+        assert v[:, s] == approx(np.trace(covs, axis1=-2, axis2=-1))
     with pytest.raises(ValueError):  # not 3 dims
         ajdc.get_src_expl_var(X_new[0])
     with pytest.raises(ValueError):  # unequal # of chans
