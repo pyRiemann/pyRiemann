@@ -254,6 +254,7 @@ v0.13.dev
   :class:`pyriemann.estimation.CrossSpectra`, :class:`pyriemann.estimation.CoSpectra`
   and :class:`pyriemann.estimation.Coherences`.
   :pr:`551` by :user:`Egbertjing`
+
 - Correct kernel ``"normal"`` of :class:`pyriemann.clustering.MeanShift`,
   which weighted each matrix by :math:`\exp(-d^4 / h^4)` instead of
   :math:`\exp(-d^2 / h^2)`, with :math:`d` the distance to the mode and

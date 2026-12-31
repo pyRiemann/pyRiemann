@@ -420,22 +420,28 @@ class KmeansPerClassTransform(SpdTransfMixin, BaseEstimator):
 ###############################################################################
 
 
+# Mean shift weights each matrix by g(x) = -k'(x), where k is the profile of
+# the kernel and x is the squared distance divided by the squared bandwidth.
+# See Eq. (13) of Comaniciu & Meer 2002 and Eq. (28) of Subbarao & Meer 2009.
+
+
 @np.vectorize
-def kernel_normal(x):
-    # x is the squared distance divided by the squared bandwidth
+def _g_normal(x):
+    # profile k(x) = exp(-x) of the normal kernel
     return np.exp(- x)
 
 
 @np.vectorize
-def kernel_uniform(x):
+def _g_uniform(x):
+    # profile k(x) = 1 - x of the Epanechnikov kernel
     if np.abs(x) <= 1:
         return 1
     return 0
 
 
 ker_clust_functions = {
-    "normal": kernel_normal,
-    "uniform": kernel_uniform,
+    "normal": _g_normal,
+    "uniform": _g_uniform,
 }
 
 
