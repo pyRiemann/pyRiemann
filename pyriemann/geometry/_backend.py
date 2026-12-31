@@ -19,11 +19,8 @@ from sklearn.covariance import (
 __all__ = [
     "as_numpy",
     "from_numpy",
-    "diag_indices",
     "hann_window",
     "nanmean",
-    "tril_indices",
-    "triu_indices",
     "apply_xp_cov",
     "torch",
 ]
@@ -65,43 +62,6 @@ def from_numpy(X, *, like):
     """
     xp = get_namespace(like)
     return xp.asarray(X, dtype=like.dtype, device=xpd(like))
-
-
-def diag_indices(n, *, like=None):
-    """Indices of the main diagonal of an n-by-n array.
-
-    Notes
-    -----
-    .. versionadded:: 0.12
-    """
-    if is_torch_array(like):
-        idx = torch.arange(n, device=xpd(like))
-        return idx, idx
-    return np.diag_indices(n)
-
-
-def tril_indices(n, k=0, *, like=None):
-    """Indices of the lower triangle of an n-by-n array.
-
-    Notes
-    -----
-    .. versionadded:: 0.12
-    """
-    if is_torch_array(like):
-        return torch.tril_indices(n, n, offset=k, device=xpd(like))
-    return np.tril_indices(n, k)
-
-
-def triu_indices(n, k=0, *, like=None):
-    """Indices of the upper triangle of an n-by-n array.
-
-    Notes
-    -----
-    .. versionadded:: 0.12
-    """
-    if is_torch_array(like):
-        return torch.triu_indices(n, n, offset=k, device=xpd(like))
-    return np.triu_indices(n, k)
 
 
 def hann_window(n, *, like):

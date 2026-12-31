@@ -6,11 +6,8 @@ from conftest import to_backend, to_numpy
 from pyriemann.geometry._backend import (
     as_numpy,
     from_numpy,
-    diag_indices,
     hann_window,
     nanmean,
-    tril_indices,
-    triu_indices,
     get_namespace,
     xpd,
 )
@@ -27,29 +24,6 @@ def test_from_numpy(backend):
     X = from_numpy(X_np, like=like)
     xp = get_namespace(X)
     assert xp.all(X == xp.asarray(X_np, dtype=like.dtype, device=xpd(like)))
-
-
-def test_diag_indices(backend):
-    n = 3
-    like = to_backend(np.eye(n), backend)
-    idx0, idx1 = diag_indices(n, like=like)
-    assert len(to_numpy(idx0)) == n
-    assert len(to_numpy(idx1)) == n
-
-
-def test_tril_indices(backend):
-    like = to_backend(np.eye(4), backend)
-    idx0, idx1 = tril_indices(4, -1, like=like)
-    n_expected = 4 * 3 // 2  # n*(n-1)/2 for strict lower
-    assert len(to_numpy(idx0)) == n_expected
-
-
-def test_triu_indices(backend):
-    n = 4
-    like = to_backend(np.eye(n), backend)
-    idx0, idx1 = triu_indices(n, 1, like=like)
-    n_expected = n * (n - 1) // 2
-    assert len(to_numpy(idx0)) == n_expected
 
 
 def test_hann_window(backend):

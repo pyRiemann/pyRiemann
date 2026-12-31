@@ -1,8 +1,8 @@
 """Geodesics for SPD/HPD matrices."""
 
-from array_api_compat import array_namespace as get_namespace
+from array_api_compat import array_namespace as get_namespace, device as xpd
+from array_api_extra import diag_indices, tril_indices
 
-from ._backend import diag_indices, tril_indices
 from ._check import check_function, check_matrix_pair
 from .base import ctranspose, _eigvalsh, sqrtm, invsqrtm, powm, logm, expm
 from ..optimization.positive_semidefinite import _closest_representative
@@ -186,11 +186,13 @@ def geodesic_logchol(A, B, alpha=0.5):
 
     geo = xp.zeros_like(A)
 
-    tri0, tri1 = tril_indices(A_chol.shape[-1], -1, like=A_chol)
+    tri0, tri1 = tril_indices(
+        A_chol.shape[-1], offset=-1, device=xpd(A_chol), xp=xp,
+    )
     geo[..., tri0, tri1] = (1 - alpha) * A_chol[..., tri0, tri1] + \
         alpha * B_chol[..., tri0, tri1]
 
-    diag0, diag1 = diag_indices(A_chol.shape[-1], like=A_chol)
+    diag0, diag1 = diag_indices(A_chol.shape[-1], device=xpd(A_chol), xp=xp)
     geo[..., diag0, diag1] = A_chol[..., diag0, diag1] ** (1 - alpha) * \
         B_chol[..., diag0, diag1] ** alpha
 
