@@ -259,7 +259,7 @@ v0.13.dev
   failed: ``numpy`` from >=1.25 to >=2.0, ``scipy`` >=1.16, ``scikit-learn`` from
   >=1.4 to >=1.6 and ``array-api-extra`` from >=0.6 to >=0.8.2.
   Correct :class:`pyriemann.classification.SVC` with ``scikit-learn`` < 1.9.
-  :pr:`566` by :user:`sylvchev`
+  :pr:`567` by :user:`sylvchev`
 
 v0.12 (July 2026)
 -----------------
