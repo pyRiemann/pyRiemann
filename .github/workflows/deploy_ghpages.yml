@@ -22,7 +22,7 @@ jobs:
           path: |
             pyriemann_data
             mne_data
-          key: docs-${{ runner.os }}-pyriemann-data-v5
+          key: docs-${{ runner.os }}-pyriemann-data-v7
 
       # Pre-download datasets when cache is cold
       - name: Pre-download datasets (cold cache)
@@ -59,6 +59,14 @@ jobs:
               ('https://zenodo.org/records/10625505/files/scene2.npy?download=1', 'scene2.npy'),
           ]
 
+          # SSVEP data
+          ssvep_path = get_data_path('ssvep')
+          os.makedirs(ssvep_path, exist_ok=True)
+          ssvep_files = [
+              ('https://data.nemar.org/nm000123/v2.0.0/sourcedata/subject12_run2_raw.fif', 'subject12_run2_raw.fif'),
+              ('https://data.nemar.org/nm000123/v2.0.0/sourcedata/subject12_run5_raw.fif', 'subject12_run5_raw.fif'),
+          ]
+
           # nlp data
           rmp_cola_path = get_data_path('rmp_cola')
           os.makedirs(rmp_cola_path, exist_ok=True)
@@ -71,6 +79,7 @@ jobs:
               (fnirs_path, fnirs_files),
               (salinas_path, salinas_files),
               (uavsar_path, uavsar_files),
+              (ssvep_path, ssvep_files),
               (rmp_cola_path, rmp_cola_files),
           ]:
               for url, filename in files:
@@ -81,9 +90,9 @@ jobs:
                       time.sleep(30)  # Delay to avoid Zenodo rate limiting
           print('All datasets downloaded!')
 
-          # MNE datasets (eegbci, sample, and SSVEP)
+          # MNE datasets (eegbci and sample)
           import mne
-          from mne.datasets import eegbci, sample, fetch_dataset
+          from mne.datasets import eegbci, sample
           mne.set_config('MNE_DATA', os.environ['MNE_DATA'], set_env=False)
           os.makedirs(os.environ['MNE_DATA'], exist_ok=True)
 
@@ -94,19 +103,6 @@ jobs:
           # Download MNE sample data
           sample.data_path(download=True, update_path=True)
 
-          # Download SSVEP data via MNE fetch_dataset
-          ssvep_url = 'https://zenodo.org/record/2392979/files/'
-          for fname in ['subject12_run2_raw.fif', 'subject12_run5_raw.fif']:
-              url = f'{ssvep_url}{fname}'
-              archive_name = url.split('/')[-4:]
-              fetch_dataset({
-                  'dataset_name': 'ssvep',
-                  'archive_name': '/'.join(archive_name),
-                  'hash': None,
-                  'url': url,
-                  'folder_name': 'MNE-ssvepexo-data',
-                  'config_key': 'MNE_DATASETS_SSVEPEXO_PATH',
-              }, force_update=True)
           print('All MNE datasets downloaded!')
           "
 
@@ -118,7 +114,7 @@ jobs:
           path: |
             pyriemann_data
             mne_data
-          key: docs-${{ runner.os }}-pyriemann-data-v5
+          key: docs-${{ runner.os }}-pyriemann-data-v7
 
       - name: Generate HTML docs
         uses: gcattan/sphinx-action@master
