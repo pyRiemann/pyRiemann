@@ -40,7 +40,7 @@ setup(
     install_requires=[
         "numpy>=2.0",
         "scipy>=1.16",
-        "scikit-learn>=1.6",
+        "scikit-learn>=1.4.2",
         "array-api-compat>=1.14",
         "array-api-extra>=0.8.2",
         "joblib",

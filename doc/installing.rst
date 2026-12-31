@@ -34,7 +34,7 @@ Mandatory dependencies
 
 - `scipy >=1.16 <http://www.scipy.org/>`__
 
-- `scikit-learn >=1.6 <http://scikit-learn.org/>`__
+- `scikit-learn >=1.4.2 <http://scikit-learn.org/>`__
 
 - `array-api-compat >=1.14 <https://data-apis.org/array-api-compat/>`__
 
