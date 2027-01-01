@@ -39,7 +39,7 @@ raw = raw.pick("eeg")
 
 event_id = {"13 Hz": 2, "17 Hz": 4, "21 Hz": 3, "resting-state": 1}
 sfreq = int(raw.info["sfreq"])
-eeg_data = raw.get_data()
+eeg_data = raw.get_data(units="uV")
 
 ###############################################################################
 # Visualization of raw EEG data
@@ -72,7 +72,7 @@ plt.show()
 ###############################################################################
 # With MNE, it is much easier to visualize the data
 
-raw.plot(duration=n_seconds, start=0, n_channels=8, scalings={"eeg": 4e-2},
+raw.plot(duration=n_seconds, start=0, n_channels=8, scalings={"eeg": 4e-5},
          color={"eeg": "steelblue"})
 
 ###############################################################################
@@ -94,14 +94,14 @@ raw_ext = extend_signal(raw, frequencies, freq_band)
 # Plot the extended signal
 
 raw_ext.plot(duration=n_seconds, start=14, n_channels=24,
-             scalings={"eeg": 5e-4}, color={"eeg": "steelblue"})
+             scalings={"eeg": 5e-7}, color={"eeg": "steelblue"})
 
 ###############################################################################
 # Building Epochs and plotting 3 s of the signal from electrode Oz for a trial
 
 epochs = Epochs(
     raw_ext, events, event_id, tmin=2, tmax=5, baseline=None
-).get_data(copy=False)
+).get_data(units="uV", copy=False)
 
 n_seconds = 3
 time = np.linspace(0, n_seconds, n_seconds * sfreq,
