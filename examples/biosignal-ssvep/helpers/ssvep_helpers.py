@@ -1,57 +1,80 @@
 """ Local functions for SSVEP examples """
 
-import os
-
 from mne import create_info
-from mne.datasets import fetch_dataset
 from mne.io import RawArray
 import numpy as np
+import pooch
 
+from pyriemann.utils._data import get_data_path
 
-DATASET_URL = "https://zenodo.org/records/2392979/files/"
+# Original files of https://doi.org/10.5281/zenodo.25754646, hosted on NEMAR
+DATASET_URL = "https://data.nemar.org/nm000123/v2.0.0/sourcedata/"
 
+# SHA256
 SSVEP_HASHES = {
-    "subject01_run1_raw.fif": "md5:e33a589abce842bf676dd881d9f4a9b0",
-    "subject01_run2_raw.fif": "md5:2e75762abc30b832ad3d3d60f09accd4",
-    "subject02_run1_raw.fif": "md5:f619d931dbb02b0fac32a77882d13388",
-    "subject02_run2_raw.fif": "md5:dcf504b6a49fb10f4bf9094b6c765d6d",
-    "subject03_run1_raw.fif": "md5:dae416ec161c3b46dd98d9d5f7cb7230",
-    "subject03_run2_raw.fif": "md5:e7aed9d6ec5e03b284b368ff4a7c9862",
-    "subject04_run1_raw.fif": "md5:6ac09c4d40f8cbb7b19aef38094d7e5a",
-    "subject04_run2_raw.fif": "md5:216e2093c2533114e9f5aeb6687b56fd",
-    "subject05_run1_raw.fif": "md5:18b44fafdfe582923d54d2fd06ed8538",
-    "subject05_run2_raw.fif": "md5:632886d3ea209924b017a3e040f88e52",
-    "subject06_run1_raw.fif": "md5:515e01550331d3782886f0d784b0b6dd",
-    "subject06_run2_raw.fif": "md5:2c7db173e9d61d76d0ccfdd818f979fa",
-    "subject06_run3_raw.fif": "md5:59df2e17c126d3bcb192ad6cd7378ff5",
-    "subject07_run1_raw.fif": "md5:ef653c1c1f10eb3be909e2239a21c2df",
-    "subject07_run2_raw.fif": "md5:d8baad6f61d5992f5716609f72f0b0b2",
-    "subject07_run3_raw.fif": "md5:59df2e17c126d3bcb192ad6cd7378ff5",
-    "subject08_run1_raw.fif": "md5:5d00b5fbc7979ee1f03348e0375fcf1e",
-    "subject08_run2_raw.fif": "md5:5adefa32f17259c30f8be5e093df038f",
-    "subject09_run1_raw.fif": "md5:1a067f96be7517daa180fb41eb75f593",
-    "subject09_run2_raw.fif": "md5:58d7521ab9c70342de2eb740270eac59",
-    "subject09_run3_raw.fif": "md5:3f77234f8bf24e7a4b53711161b72bae",
-    "subject09_run4_raw.fif": "md5:f68c3173558c1321f380a9ff6145104e",
-    "subject10_run1_raw.fif": "md5:6635bc4c7098751e6ee20e113b23e5ef",
-    "subject10_run2_raw.fif": "md5:19b84659c8406a3840a3d90424578955",
-    "subject10_run3_raw.fif": "md5:3f77234f8bf24e7a4b53711161b72bae",
-    "subject10_run4_raw.fif": "md5:f68c3173558c1321f380a9ff6145104e",
-    "subject11_run1_raw.fif": "md5:22248cdd15d98a7e3ddb9c6ec0cedf96",
-    "subject11_run2_raw.fif": "md5:37f3021012f4ff01bedc03903bf60b66",
-    "subject11_run3_raw.fif": "md5:92cf84dadb5e0f7ac833343637fd32b9",
-    "subject11_run4_raw.fif": "md5:1d3e3f8cf2bb63f6815713f00f01b90c",
-    "subject11_run5_raw.fif": "md5:19ee524adb69aa29b5ab04308bf5fbb6",
-    "subject12_run1_raw.fif": "md5:3c40e01698b6edda06b696511155f4fc",
-    "subject12_run2_raw.fif": "md5:ff7f0361a2d41f8df3fb53b9a9bc1220",
-    "subject12_run3_raw.fif": "md5:92cf84dadb5e0f7ac833343637fd32b9",
-    "subject12_run4_raw.fif": "md5:1d3e3f8cf2bb63f6815713f00f01b90c",
-    "subject12_run5_raw.fif": "md5:19ee524adb69aa29b5ab04308bf5fbb6",
+    "subject01_run1_raw.fif":
+        "5fa7d1379f306d49fa6f5012055f85b3f4ed08123bd38569c492fcd572638d8e",
+    "subject01_run2_raw.fif":
+        "c2b4c67a114bca0e0568a33b7ae550446458d86383b9c264aaebbb127b65a081",
+    "subject02_run1_raw.fif":
+        "9c713066336feadfadd2a9b9c0b4a15efb2f5ef36500fd60f64c043ed5c38968",
+    "subject02_run2_raw.fif":
+        "476735c412b90a7c242a7b8880244bd1a3447a58d7b1c9e0690d2b711a33e636",
+    "subject03_run1_raw.fif":
+        "4cda749083e9dcf6fe90700c2d42f0d34361e425950612c78164c35a12a1d8f4",
+    "subject03_run2_raw.fif":
+        "a21ca836a7349a2c1c3ffdbc93340bc604f64e40ac76e631dfe8cc080c2b5d8d",
+    "subject04_run1_raw.fif":
+        "f471c9f180bd56e1ab2f39bd66c0a5bfecf5c9835d2ed42331d26abb74d987bb",
+    "subject04_run2_raw.fif":
+        "a46c296a751fa7208e1ef5460c7b2e2a755ac46bce11207c45cbf6b81d419e54",
+    "subject05_run1_raw.fif":
+        "31b2522e80806eb125a9c0007ffcaadfad05d3373b8dace126530780a982c0f7",
+    "subject05_run2_raw.fif":
+        "cb65a77bb9eab17c8c8ae046647a0fa87239ab992bcff8611886e95987499ac8",
+    "subject06_run1_raw.fif":
+        "4bf19140ce10fe71e66910ae2931a84620c0a48b51501d9eb19fafe985ff369f",
+    "subject06_run2_raw.fif":
+        "fa6ec90a8cb24be65cac77e20239f007a1803ec0785c0da4637cd76709b0e837",
+    "subject07_run2_raw.fif":
+        "e53ba951a619c38be65643b980da2fc64c847a79448c45449381115a69325bf5",
+    "subject07_run3_raw.fif":
+        "0d25469b9a5edb148cfebc64fbf57b94a4bb0e2bcee447e6f9a47678e36a5c59",
+    "subject08_run1_raw.fif":
+        "ede1211f96fcdc47c13240cd2d775c05e065625d33ce6962278869e950d25783",
+    "subject08_run2_raw.fif":
+        "828061c71bcb432d641459c205df05117e4dbf264a8c0fd22dc880b60242c74b",
+    "subject09_run1_raw.fif":
+        "2929275cb702221b5776f2c5d02f6e4aad667d378a8d9d7da6b6356b558fbe8e",
+    "subject09_run2_raw.fif":
+        "21d6acaf02b0974f3b259d937d47a74c8ca21d87959a28868bfd8165b41d919f",
+    "subject10_run1_raw.fif":
+        "c72b9b522b74752f48736b62945fe3ca16572768677c8467f86c1a8983aea92a",
+    "subject10_run2_raw.fif":
+        "f9bdd40811a550b0ed7204718b4ee1cc70eff0fc2d0731f1dc49efc6ab499177",
+    "subject10_run3_raw.fif":
+        "c92e72a6864830ea536c309b60b105802e8c3db2f99a94773e2a69cee1396c99",
+    "subject10_run4_raw.fif":
+        "bac11864f502a669603c3e2e19f9152595f4148d288718d55a3f25da2a6eb535",
+    "subject11_run1_raw.fif":
+        "c0ff31f124fbd47e6c81417596e4031a0624da883ebbf01ff2db3553af53d9e9",
+    "subject11_run2_raw.fif":
+        "15ba55e45d5ec05ea8655956b62e523cd782747bb86122ff5d99b3b6f082825b",
+    "subject12_run1_raw.fif":
+        "bf23a982b13b9c47fbf8f2efdb822b0f5cc66344a24dff6bfbfd30018d25629f",
+    "subject12_run2_raw.fif":
+        "72c309fa92b0860363367cbb2cab520fcc4328d2e76e40e713c8f1e168be9dde",
+    "subject12_run3_raw.fif":
+        "9239b0998de0091aa05c8a532958fe2f266c21cecbf800edbd0d0d549cbda8d4",
+    "subject12_run4_raw.fif":
+        "642f336add15273b9fd2677b8e91bbd7138dff9db357cff61d6196e09b06afab",
+    "subject12_run5_raw.fif":
+        "a757268ba9ddaf683105351f2a884b556815b1948cd56dd5a8288072bc622eee",
 }
 
 
 def download_data(subject=1, session=1):
-    """Download data for SSVEP examples using MNE
+    """Download data for SSVEP examples
 
     Parameters
     ----------
@@ -66,21 +89,12 @@ def download_data(subject=1, session=1):
         Path to downloaded data
     """
     fname = f"subject{subject:02d}_run{session + 1}_raw.fif"
-    url = f"{DATASET_URL}{fname}"
-    # local path of the legacy URL zenodo.org/record/..., where cached copies
-    # of the data are, as in the documentation build
-    archive_name = ["record", "2392979", "files", fname]
-    dataset_params = {
-        "dataset_name": "ssvep",
-        "archive_name": "/".join(archive_name),
-        "hash": SSVEP_HASHES[fname],
-        "url": url,
-        "folder_name": "MNE-ssvepexo-data",
-        "config_key": "MNE_DATASETS_SSVEPEXO_PATH"
-    }
-    data_path = fetch_dataset(dataset_params, force_update=True)
-
-    return os.path.join(data_path, *archive_name)
+    return pooch.retrieve(
+        url=f"{DATASET_URL}{fname}",
+        known_hash=SSVEP_HASHES[fname],
+        fname=fname,
+        path=get_data_path("ssvep"),
+    )
 
 
 def bandpass_filter(raw, l_freq, h_freq, method="iir", verbose=False):

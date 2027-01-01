@@ -146,6 +146,11 @@ _parallel_env = os.environ.get('SPHINX_GALLERY_PARALLEL', 'True')
 if _parallel_env.lower() in ('false', '0', 'no'):
     sphinx_gallery_conf['parallel'] = False
 
+# Read the Docs publishes the documentation even if an example fails, e.g. when
+# its data cannot be downloaded: GitHub Actions still reports the failure
+if os.environ.get('READTHEDOCS') == 'True':
+    sphinx_gallery_conf['only_warn_on_example_error'] = True
+
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ['_templates']
 autodoc_default_options = {'inherited-members': True}
