@@ -1152,50 +1152,6 @@ def mean_thompson(
     return M
 
 
-def _mean_wasserstein_fixed_rank(
-    X, init, rank, tol, maxiter, sample_weight, corrected
-):
-    """Fixed-rank Wasserstein mean, full-rank for rank n. It stops on the
-    affine-invariant step length, or on the relative step corrected by its
-    contraction if ``corrected``, for a mean that can be singular."""
-    xp = get_namespace(X)
-
-    # inputs keep all their eigenvalues, only the mean has rank `rank`
-    n = X.shape[-1]
-    Yx = _fixed_rank_factor(X, n)
-    Y = _fixed_rank_factor(init, rank)
-    step_prev = None
-    for _ in range(maxiter):
-        Ynew = xp.tensordot(
-            sample_weight, _closest_representative(Yx, Y), axes=([0], [0])
-        )
-        if not corrected:
-            # d_R(Y Y^H, Ynew Ynew^H) from singular values of Ynew^-1 Y,
-            # more accurate than from the means on ill-conditioned matrices,
-            # very large if init is singular
-            s = xp.linalg.svdvals(xp.linalg.solve(Ynew, Y))
-            s = xp.clip(s, xp.finfo(s.dtype).tiny, None)
-            crit = 2 * xp.linalg.vector_norm(xp.log(s))
-        else:
-            # the mean of PSD matrices can converge linearly and slowly: the
-            # relative step shrinking by rho per iteration, the error left is
-            # about rho / (1 - rho) times the step
-            step, crit = _compute_crit(Ynew - Y, Y), xp.inf
-            if step == 0:
-                crit = 0
-            elif step_prev is not None and step < step_prev:
-                rho = step / step_prev
-                crit = rho / (1 - rho) * step
-            step_prev = step
-        Y = Ynew
-        if crit <= tol:
-            break
-    else:
-        warnings.warn("Convergence not reached", stacklevel=3)
-
-    return Y @ ctranspose(Y)
-
-
 @_vectorize_nd(n_axes=3)
 def mean_wasserstein(
     X, tol=1e-8, maxiter=500, init=None, sample_weight=None, rank=None,
@@ -1265,8 +1221,8 @@ def mean_wasserstein(
     .. versionchanged:: 0.13
         Ensure mean robust for PSD matrices.
         Add parameter ``rank`` for fixed-rank mean.
-        Change stopping criterion, see ``tol`` description.
         Compute the full-rank mean as the fixed-rank mean of rank n.
+        Change stopping criterion, see ``tol`` description.
         Change default value of ``maxiter``.
 
     See Also
@@ -1290,14 +1246,16 @@ def mean_wasserstein(
     """
     xp = get_namespace(X)
     n_matrices, n, _ = X.shape
-    if rank is not None and not 1 <= rank <= n:
+    if rank is None:
+        rank = n
+    if not 1 <= rank <= n:
         raise ValueError(
             f"Parameter rank must be in [1, n={n}] (Got {rank})"
         )
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     M = mean_euclid(X, sample_weight=sample_weight)
     corrected = True
-    if rank is None or rank == n:
+    if rank == n:
         # matrices share a common kernel iff their Euclidean mean is singular
         eigvals = xp.linalg.eigvalsh(M)
         if eigvals[0] <= n * xp.finfo(M.real.dtype).eps * eigvals[-1]:
@@ -1316,9 +1274,39 @@ def mean_wasserstein(
     if init is not None:
         M = check_init(init, n, like=X)
 
-    return _mean_wasserstein_fixed_rank(
-        X, M, rank or n, tol, maxiter, sample_weight, corrected
-    )
+    # inputs keep all their eigenvalues, only the mean has rank `rank`
+    Yx = _fixed_rank_factor(X, n)
+    Y = _fixed_rank_factor(M, rank)
+    step_prev = None
+    for _ in range(maxiter):
+        Ynew = xp.tensordot(
+            sample_weight, _closest_representative(Yx, Y), axes=([0], [0])
+        )
+        if not corrected:
+            # d_R(Y Y^H, Ynew Ynew^H) from singular values of Ynew^-1 Y,
+            # more accurate than from the means on ill-conditioned matrices,
+            # very large if init is singular
+            s = xp.linalg.svdvals(xp.linalg.solve(Ynew, Y))
+            s = xp.clip(s, xp.finfo(s.dtype).tiny, None)
+            crit = 2 * xp.linalg.vector_norm(xp.log(s))
+        else:
+            # the mean of PSD matrices can converge linearly and slowly: the
+            # relative step shrinking by rho per iteration, the error left is
+            # about rho / (1 - rho) times the step
+            step, crit = _compute_crit(Ynew - Y, Y), xp.inf
+            if step == 0:
+                crit = 0
+            elif step_prev is not None and step < step_prev:
+                rho = step / step_prev
+                crit = rho / (1 - rho) * step
+            step_prev = step
+        Y = Ynew
+        if crit <= tol:
+            break
+    else:
+        warnings.warn("Convergence not reached", stacklevel=2)
+
+    return Y @ ctranspose(Y)
 
 
 ###############################################################################

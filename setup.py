@@ -38,11 +38,11 @@ setup(
     platforms="any",
     python_requires=">=3.11",
     install_requires=[
-        "numpy>=1.25.0",
-        "scipy",
-        "scikit-learn>=1.4",
+        "numpy>=2.0",
+        "scipy>=1.16",
+        "scikit-learn>=1.4.2",
         "array-api-compat>=1.14",
-        "array-api-extra>=0.6",
+        "array-api-extra>=0.8.2",
         "joblib",
         "matplotlib",
     ],
@@ -62,6 +62,7 @@ setup(
         ],
         "tests": [
             "pytest",
+            "pytest-cov",
             "seaborn",
             "flake8",
             "torch",

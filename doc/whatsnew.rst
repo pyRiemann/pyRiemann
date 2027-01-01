@@ -244,12 +244,44 @@ v0.13.dev
   :class:`pyriemann.estimation.Coherences` with ``coh="lagged"``.
   :pr:`549` by :user:`KainanP`
 
+- Correct the step between windows of :func:`pyriemann.geometry.covariance.cross_spectrum`,
+  which was one sample too short when ``(1 - overlap) * window`` is an integer
+  that floats round down, like ``overlap=0.8`` or ``overlap=0.9`` with ``window=100``,
+  and was zero with ``window=10`` and ``overlap=0.9``, raising a ``ZeroDivisionError``.
+  Raise a ``ValueError`` when ``overlap`` is too high for ``window``,
+  like ``overlap=0.9`` with ``window=4``.
+  This also affects :func:`pyriemann.geometry.covariance.coherence`,
+  :class:`pyriemann.estimation.CrossSpectra`, :class:`pyriemann.estimation.CoSpectra`
+  and :class:`pyriemann.estimation.Coherences`.
+  :pr:`551` by :user:`Egbertjing`
+
+- Fix :func:`pyriemann.geometry.ajd.ajd_pham` for HPD matrices, whose Newton
+  step was divided by :math:`\omega` instead of :math:`\omega - 1`, so that it
+  converged slowly and stopped at ``n_iter_max`` with a warning.
+  :pr:`554` by :user:`sylvchev`
+
+- Correct :class:`pyriemann.stats.PermutationDistance` and
+  :class:`pyriemann.stats.PermutationModel` when ``groups`` is provided and all
+  unique permutations are tested, where labels were permuted across groups,
+  giving wrong p-values. Also avoid an ``OverflowError`` with more than about
+  1000 matrices.
+  :pr:`552` by :user:`Konseptt`
+
+- Correct the minimum versions of the dependencies, with which most functions
+  failed: ``numpy`` from >=1.25 to >=2.0, ``scipy`` >=1.16, ``scikit-learn`` from
+  >=1.4 to >=1.4.2 and ``array-api-extra`` from >=0.6 to >=0.8.2.
+  Correct :class:`pyriemann.classification.SVC` with ``scikit-learn`` < 1.9.
+  :pr:`567` by :user:`sylvchev`
+
+- Compute the full-rank :func:`pyriemann.geometry.mean.mean_wasserstein` as the
+  fixed-rank mean of rank n, more accurate on ill-conditioned matrices.
+  :pr:`562` by :user:`sylvchev`
+
 - Stop :func:`pyriemann.geometry.mean.mean_logdet`, :func:`pyriemann.geometry.mean.mean_thompson`
   and :func:`pyriemann.geometry.mean.mean_wasserstein` on the affine-invariant distance between
   successive iterates (on PSD inputs, on the relative step corrected by its contraction),
   change default values of ``tol``, ``maxiter`` and ``zeta`` of iterative means following the
   `benchmark of means <https://github.com/pyRiemann/benchmark_mean/releases/tag/report-2026-12-21>`_,
-  compute the full-rank Wasserstein mean as the fixed-rank mean of rank n,
   and stop :func:`pyriemann.geometry.median.median_euclid` on its relative update.
   :pr:`537` by :user:`sylvchev`
 
