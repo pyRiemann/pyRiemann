@@ -338,6 +338,11 @@ def test_svc_params():
     assert clf.max_iter == 501
 
 
+def test_svc_probability_deprecated():
+    with pytest.warns(FutureWarning, match="probability"):
+        SVC(probability=True)
+
+
 def test_svc_params_error(get_mats, get_labels):
     n_matrices, n_channels, n_classes = 6, 3, 2
     X = get_mats(n_matrices, n_channels, "spd")
