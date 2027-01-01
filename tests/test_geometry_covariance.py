@@ -281,6 +281,8 @@ def test_cross_spectrum_errors(rndstate):
         cross_spectrum(X, overlap=0)
     with pytest.raises(ValueError):  # overlap >= 1
         cross_spectrum(X, overlap=1)
+    with pytest.raises(ValueError, match="too high"):  # step < 1
+        cross_spectrum(X, window=4, overlap=0.9)
     with pytest.raises(ValueError):  # fmin > fmax
         cross_spectrum(X, fs=128, fmin=20, fmax=10)
     with pytest.raises(ValueError):  # fmax > fs/2
@@ -405,6 +407,39 @@ def test_cross_spectrum_scipy_band(rndstate, window, fmin, fmax):
     assert_array_almost_equal(freqs_pr, freqs_sp[band], 6)
     # compare cross-spectra, scipy density being divided by fs
     assert_array_almost_equal(cross_pr[0, 1], fs * cross_sp[band], 6)
+
+
+@pytest.mark.parametrize(
+    "window, overlap, step", [(100, 0.8, 20), (100, 0.9, 10), (10, 0.9, 1)]
+)
+def test_cross_spectrum_scipy_step(rndstate, window, overlap, step):
+    """Test step between windows when (1 - overlap) * window is inexact"""
+    n_times = 1000
+    X = rndstate.randn(2, n_times)
+    fs = 128
+
+    cross_pr, freqs_pr = cross_spectrum(
+        X,
+        fs=fs,
+        window=window,
+        overlap=overlap,
+    )
+
+    freqs_sp, cross_sp = csd(
+        X[0],
+        X[1],
+        fs=fs,
+        nperseg=window,
+        noverlap=window - step,
+        window=np.hanning(window),
+        detrend=False,
+        scaling="density",
+    )
+
+    # compare frequencies
+    assert_array_almost_equal(freqs_pr, freqs_sp, 6)
+    # compare cross-spectra, scipy density being divided by fs
+    assert_array_almost_equal(cross_pr[0, 1], fs * cross_sp, 6)
 
 
 def test_cross_spectrum_broadcasting(rndstate):
