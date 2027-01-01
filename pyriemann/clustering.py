@@ -1014,7 +1014,12 @@ class GaussianMixture(SpdClustMixin, BaseEstimator):
         X : array, shape (n_matrices, n_channels, n_channels)
             Randomly generated matrices.
         y : array, shape (n_matrices,)
-            Component labels.
+            Component labels, drawn with probabilities ``weights_``.
+
+        Notes
+        -----
+        .. versionchanged:: 0.13
+            Use ``weights_`` to draw component labels.
 
         References
         ----------
