@@ -431,6 +431,16 @@ def test_gmm(n_components, get_mats, get_weights):
     assert y.shape == (n_sampled_matrices,)
 
 
+def test_gmm_sample_weights(get_mats):
+    n_matrices, n_channels = 12, 2
+    X = get_mats(n_matrices, n_channels, "spd")
+    clt = GaussianMixture(n_components=2, random_state=42).fit(X)
+
+    clt.weights_ = np.array([0.0, 1.0])
+    _, y = clt.sample(20)
+    assert_array_equal(y, 1)
+
+
 def test_deprecation():
     import warnings
     with warnings.catch_warnings(record=True) as w:

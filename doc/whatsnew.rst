@@ -255,6 +255,10 @@ v0.13.dev
   and :class:`pyriemann.estimation.Coherences`.
   :pr:`551` by :user:`Egbertjing`
 
+- Correct ``sample()`` of :class:`pyriemann.clustering.GaussianMixture`,
+  by sampling the components with a probability that depends on ``weights_``.
+  :pr:`559` by :user:`M-Colley`
+
 v0.12 (July 2026)
 -----------------
 
