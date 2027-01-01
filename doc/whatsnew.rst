@@ -255,6 +255,11 @@ v0.13.dev
   and :class:`pyriemann.estimation.Coherences`.
   :pr:`551` by :user:`Egbertjing`
 
+- Fix :func:`pyriemann.geometry.ajd.ajd_pham` for HPD matrices, whose Newton
+  step was divided by :math:`\omega` instead of :math:`\omega - 1`, so that it
+  converged slowly and stopped at ``n_iter_max`` with a warning.
+  :pr:`554` by :user:`sylvchev`
+
 v0.12 (July 2026)
 -----------------
 
