@@ -1,3 +1,5 @@
+import warnings
+
 from array_api_compat import array_namespace as get_namespace, device as xpd
 import numpy as np
 import pytest
@@ -63,7 +65,9 @@ def test_ajdpham(kind, get_mats):
     """Test pham's ajd"""
     n_matrices, n_channels = 7, 4
     X = get_mats(n_matrices, n_channels, kind)
-    V, D = ajd_pham(X)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # converges with the defaults
+        V, D = ajd_pham(X)
     assert D == approx(V @ X @ V.conj().mT)
 
 
@@ -106,7 +110,6 @@ def test_ajdpham_weight_zero(kind, get_mats, get_weights):
 
 
 def test_rjd_deprecation(get_mats):
-    import warnings
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
         rjd(get_mats(3, 2, "spd"))

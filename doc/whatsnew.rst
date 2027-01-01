@@ -255,6 +255,11 @@ v0.13.dev
   and :class:`pyriemann.estimation.Coherences`.
   :pr:`551` by :user:`Egbertjing`
 
+- Fix :func:`pyriemann.geometry.ajd.ajd_pham` for HPD matrices, whose Newton
+  step was divided by :math:`\omega` instead of :math:`\omega - 1`, so that it
+  converged slowly and stopped at ``n_iter_max`` with a warning.
+  :pr:`554` by :user:`sylvchev`
+
 - Correct the minimum versions of the dependencies, with which most functions
   failed: ``numpy`` from >=1.25 to >=2.0, ``scipy`` >=1.16, ``scikit-learn`` from
   >=1.4 to >=1.4.2 and ``array-api-extra`` from >=0.6 to >=0.8.2.
