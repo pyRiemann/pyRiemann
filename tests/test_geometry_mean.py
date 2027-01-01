@@ -8,6 +8,7 @@ from scipy.stats import hmean, gmean as gmean_sp
 
 from conftest import to_backend, to_numpy, approx, assert_array_equal
 from pyriemann.geometry.base import ctranspose, invsqrtm, logm, sqrtm
+from pyriemann.geometry.distance import distance_riemann
 from pyriemann.geometry.geodesic import geodesic_riemann
 from pyriemann.geometry.mean import (
     gmean,
@@ -29,6 +30,10 @@ from pyriemann.geometry.mean import (
     mean_wasserstein,
     maskedmean_riemann,
     nanmean_riemann,
+)
+from pyriemann.geometry.tangentspace import (
+    exp_map_wasserstein,
+    log_map_wasserstein,
 )
 from pyriemann.geometry.test import is_hermitian, is_sym_pos_def
 
@@ -716,6 +721,32 @@ def test_mean_riemann_check_raise():
             mean_riemann(X)
 
 
+def _mean_wasserstein_maps(X, sample_weight, tol=1e-8, maxiter=50):
+    """Reference implementation of the Wasserstein mean
+
+    Gradient descent with the logarithmic and exponential maps: easier to read
+    than mean_wasserstein, but less accurate on ill-conditioned matrices.
+    """
+    xp = get_namespace(X)
+    sample_weight = sample_weight / xp.sum(sample_weight)
+    M = mean_euclid(X, sample_weight=sample_weight)
+    for _ in range(maxiter):
+        X_ts = log_map_wasserstein(X, M)  # project matrices at the mean
+        J = xp.tensordot(sample_weight, X_ts, axes=([0], [0]))  # average them
+        M = exp_map_wasserstein(J, M)  # move the mean along this average
+        if xp.linalg.matrix_norm(J) <= tol:
+            break
+    return M
+
+
+@pytest.mark.parametrize("kind", ["spd", "hpd"])
+def test_mean_wasserstein_implementation(kind, get_mats, get_weights):
+    n_matrices, n_channels = 10, 3
+    X, w = get_mats(n_matrices, n_channels, kind), get_weights(n_matrices)
+    M = mean_wasserstein(X, sample_weight=w)
+    assert M == approx(_mean_wasserstein_maps(X, w), rel=1e-10)
+
+
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
 def test_mean_wasserstein_rank_full(kind, get_mats):
     n_channels = 4
@@ -739,6 +770,30 @@ def test_mean_wasserstein_rank_commuting(kindQ, get_mats, rndstate, backend):
 
     assert mean_wasserstein(X, rank=rank, sample_weight=w) == approx(expected)
     assert mean_wasserstein(X[[0, 0, 0]], rank=rank) == approx(X[0])
+
+
+@pytest.mark.parametrize("kindQ", ["orth", "unit"])
+def test_mean_wasserstein_ill_conditioned(kindQ, get_mats, rndstate, backend):
+    """Commuting inputs, mean of condition number 1e6:
+    M = Q diag((mean_i sqrt(d_i))^2) Q^H"""
+    n_matrices, n = 5, 4
+    Q = get_mats(1, n, kindQ)[0]
+    d = np.logspace(-3, 3, n) * rndstate.uniform(0.5, 2, (n_matrices, n))
+    d = to_backend(d, backend)
+    xp = get_namespace(Q)
+    X = xp.stack([(Q * d[i]) @ ctranspose(Q) for i in range(n_matrices)])
+    expected = (Q * xp.mean(xp.sqrt(d), axis=0) ** 2) @ ctranspose(Q)
+    assert distance_riemann(mean_wasserstein(X), expected) < 1e-8
+
+
+@pytest.mark.parametrize("dtype", ["float32", "int64"])
+def test_mean_wasserstein_dtype(dtype):
+    """Float32 and integer matrices, mean of condition number 1e8: their
+    Euclidean mean is positive definite in the precision of computations"""
+    d = np.array([[1, 1e4, 1e8], [4, 4e4, 4e8]])
+    X = np.stack([np.diag(di) for di in d]).astype(dtype)
+    M = mean_wasserstein(X)
+    assert M == approx(np.diag(np.mean(np.sqrt(d), axis=0) ** 2))
 
 
 @pytest.mark.parametrize("kindQ", ["orth", "unit"])
@@ -782,7 +837,7 @@ def test_mean_wasserstein_rank_common_kernel(kind, get_mats):
     ones = xp.ones((n, 1), dtype=S.dtype, device=device(S))
     P = xp.eye(n, dtype=S.dtype, device=device(S)) - ones @ ones.T / n
     X = P @ S @ P
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="common kernel"):
         mean_wasserstein(X)
     M = mean_wasserstein(X, rank=n - 1, maxiter=500)
     assert M @ ones == approx(xp.zeros_like(ones))

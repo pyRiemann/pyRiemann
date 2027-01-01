@@ -273,6 +273,10 @@ v0.13.dev
   Correct :class:`pyriemann.classification.SVC` with ``scikit-learn`` < 1.9.
   :pr:`567` by :user:`sylvchev`
 
+- Compute the full-rank :func:`pyriemann.geometry.mean.mean_wasserstein` as the
+  fixed-rank mean of rank n, more accurate on ill-conditioned matrices.
+  :pr:`562` by :user:`sylvchev`
+
 v0.12 (July 2026)
 -----------------
 
