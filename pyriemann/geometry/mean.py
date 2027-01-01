@@ -1098,32 +1098,6 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
     return M
 
 
-def _mean_wasserstein_fixed_rank(X, init, rank, tol, maxiter, sample_weight):
-    """Fixed-rank Wasserstein mean, full-rank for rank n."""
-    xp = get_namespace(X)
-
-    # inputs keep all their eigenvalues, only the mean has rank `rank`
-    n = X.shape[-1]
-    Yx = _fixed_rank_factor(X, n)
-    Y = _fixed_rank_factor(init, rank)
-    for _ in range(maxiter):
-        Ynew = xp.tensordot(
-            sample_weight, _closest_representative(Yx, Y), axes=([0], [0])
-        )
-        step = Ynew - Y
-        if rank == n:  # tangent vector at the mean Y Y^H
-            step = step @ ctranspose(Y)
-            step = step + ctranspose(step)
-        crit = xp.linalg.matrix_norm(step)
-        Y = Ynew
-        if crit <= tol:
-            break
-    else:
-        warnings.warn("Convergence not reached", stacklevel=3)
-
-    return Y @ ctranspose(Y)
-
-
 @_vectorize_nd(n_axes=3)
 def mean_wasserstein(
     X, tol=10e-9, maxiter=50, init=None, sample_weight=None, rank=None
@@ -1207,13 +1181,15 @@ def mean_wasserstein(
     """
     xp = get_namespace(X)
     n_matrices, n, _ = X.shape
-    if rank is not None and not 1 <= rank <= n:
+    if rank is None:
+        rank = n
+    if not 1 <= rank <= n:
         raise ValueError(
             f"Parameter rank must be in [1, n={n}] (Got {rank})"
         )
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     M = mean_euclid(X, sample_weight=sample_weight)
-    if rank is None or rank == n:
+    if rank == n:
         # matrices share a common kernel iff their Euclidean mean is singular
         eigvals = xp.linalg.eigvalsh(M)
         if eigvals[0] <= n * xp.finfo(M.real.dtype).eps * eigvals[-1]:
@@ -1224,9 +1200,25 @@ def mean_wasserstein(
     if init is not None:
         M = check_init(init, n, like=X)
 
-    return _mean_wasserstein_fixed_rank(
-        X, M, rank or n, tol, maxiter, sample_weight
-    )
+    # inputs keep all their eigenvalues, only the mean has rank `rank`
+    Yx = _fixed_rank_factor(X, n)
+    Y = _fixed_rank_factor(M, rank)
+    for _ in range(maxiter):
+        Ynew = xp.tensordot(
+            sample_weight, _closest_representative(Yx, Y), axes=([0], [0])
+        )
+        step = Ynew - Y
+        if rank == n:  # tangent vector at the mean Y Y^H
+            step = step @ ctranspose(Y)
+            step = step + ctranspose(step)
+        crit = xp.linalg.matrix_norm(step)
+        Y = Ynew
+        if crit <= tol:
+            break
+    else:
+        warnings.warn("Convergence not reached", stacklevel=2)
+
+    return Y @ ctranspose(Y)
 
 
 ###############################################################################
