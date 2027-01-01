@@ -2,11 +2,11 @@ from functools import wraps
 import warnings
 
 from array_api_compat import array_namespace as get_namespace, device as xpd
+from array_api_extra import diag_indices
 from scipy.stats import chi2
 
 from ._backend import (
     apply_xp_cov,
-    diag_indices,
     hann_window,
     fast_mcd,
     ledoit_wolf,
@@ -307,7 +307,7 @@ def covariance_sch(X):
     var_R *= n_times / ((n_times - 1) ** 3 * var_outer)
 
     # Zero out diagonal
-    diag_idx = diag_indices(R.shape[-1], like=R)
+    diag_idx = diag_indices(R.shape[-1], device=xpd(R), xp=xp)
     R[..., diag_idx[0], diag_idx[1]] = 0
     var_R[..., diag_idx[0], diag_idx[1]] = 0
     R2_sum = xp.sum(R ** 2, axis=(-2, -1))

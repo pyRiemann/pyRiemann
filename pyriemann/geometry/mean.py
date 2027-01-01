@@ -3,10 +3,15 @@
 import warnings
 
 from array_api_compat import array_namespace as get_namespace, device as xpd
-from array_api_extra import create_diagonal, nan_to_num
+from array_api_extra import (
+    create_diagonal,
+    diag_indices,
+    nan_to_num,
+    tril_indices,
+)
 import numpy as np
 
-from ._backend import diag_indices, nanmean, tril_indices
+from ._backend import nanmean
 from ._check import check_function, check_init, check_weights
 from .ajd import ajd_pham
 from .base import (
@@ -613,12 +618,12 @@ def mean_logchol(X, sample_weight=None, **kwargs):
     X_chol = xp.linalg.cholesky(X)
     L = xp.zeros(X.shape[:-3] + X.shape[-2:], dtype=X.dtype, device=xpd(X))
 
-    tri0, tri1 = tril_indices(n, -1, like=X)
+    tri0, tri1 = tril_indices(n, offset=-1, device=xpd(X), xp=xp)
     L[..., tri0, tri1] = xp.tensordot(
         sample_weight, X_chol[..., tri0, tri1], axes=([0], [-2]),
     )
 
-    diag0, diag1 = diag_indices(n, like=X)
+    diag0, diag1 = diag_indices(n, device=xpd(X), xp=xp)
     L[..., diag0, diag1] = xp.exp(xp.tensordot(
         sample_weight, xp.log(X_chol[..., diag0, diag1]), axes=([0], [-2]),
     ))

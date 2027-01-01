@@ -5,9 +5,10 @@ from array_api_compat import (
     device as xpd,
     is_numpy_namespace,
 )
+from array_api_extra import diag_indices, tril_indices
 from sklearn.metrics import euclidean_distances
 
-from ._backend import diag_indices, torch, tril_indices
+from ._backend import torch
 from ._check import check_function, check_matrix_pair
 from .base import _eigvalsh, invsqrtm, logm, powm, sqrtm
 from .test import is_real_type
@@ -317,13 +318,15 @@ def distance_logchol(A, B, squared=False):
     xp = check_matrix_pair(A, B)
     A_chol, B_chol = xp.linalg.cholesky(A), xp.linalg.cholesky(B)
 
-    tri0, tri1 = tril_indices(A_chol.shape[-1], -1, like=A_chol)
+    tri0, tri1 = tril_indices(
+        A_chol.shape[-1], offset=-1, device=xpd(A_chol), xp=xp,
+    )
     tri_part = xp.linalg.vector_norm(
         A_chol[..., tri0, tri1] - B_chol[..., tri0, tri1],
         axis=-1,
     ) ** 2
 
-    diag0, diag1 = diag_indices(A_chol.shape[-1], like=A_chol)
+    diag0, diag1 = diag_indices(A_chol.shape[-1], device=xpd(A_chol), xp=xp)
     diag_part = xp.linalg.vector_norm(
         xp.log(A_chol[..., diag0, diag1]) - xp.log(B_chol[..., diag0, diag1]),
         axis=-1,
@@ -883,8 +886,10 @@ def _pairwise_distance_logchol(X, Y=None, squared=False):
     """
     xp = get_namespace(X, Y)
     X_chol = xp.linalg.cholesky(X)
-    tri0, tri1 = tril_indices(X_chol.shape[-1], -1, like=X_chol)
-    diag0, diag1 = diag_indices(X_chol.shape[-1], like=X_chol)
+    tri0, tri1 = tril_indices(
+        X_chol.shape[-1], offset=-1, device=xpd(X_chol), xp=xp,
+    )
+    diag0, diag1 = diag_indices(X_chol.shape[-1], device=xpd(X_chol), xp=xp)
 
     if Y is None:
         tri_part = _euclidean_distances(

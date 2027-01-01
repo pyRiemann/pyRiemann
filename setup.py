@@ -42,7 +42,7 @@ setup(
         "scipy",
         "scikit-learn>=1.4",
         "array-api-compat>=1.14",
-        "array-api-extra>=0.6",
+        "array-api-extra>=0.11.1",
         "joblib",
         "matplotlib",
     ],
