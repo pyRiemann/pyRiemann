@@ -7,8 +7,12 @@ What's new in the package
 
 A catalog of new features, improvements, and bug-fixes in each release.
 
-v0.13.dev
+v0.14.dev
 ---------
+
+
+v0.13 (January 2027)
+--------------------
 
 - Correct medians for identical matrices.
   :pr:`507` by :user:`ktz03`
