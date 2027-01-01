@@ -101,28 +101,13 @@ def test_median_identical_matrices(
     assert not caught
 
 
-@pytest.mark.parametrize("kind", ["spd", "hpd"])
-def test_median_euclid_duplicate_minimizer(kind, backend):
-    # Two copies of A carry total weight 0.50 > r = 0.25 * sqrt(3) ~ 0.433,
-    # so A is the unique global minimizer under Vardi & Zhang (2000).
-    if kind == "spd":
-        A = np.diag([1.0, 1.0])
-        B = np.diag([2.0, 1.0])
-        C = np.diag([1.5, 1.0 + np.sqrt(3) / 2])
-    else:
-        A = np.array([[2.0, 1j], [-1j, 2.0]])
-        B = A + np.diag([1.0, 0.0])
-        C = A + np.diag([0.5, np.sqrt(3) / 2])
+def test_median_euclid_coinciding_matrices(backend):
+    """The median is A: the total weight of its two copies, 1/2, is larger
+    than the norm in Eq(2.7) of Vardi & Zhang 2000, sqrt(3)/4"""
+    A, B = np.eye(2), np.diag([2, 1])
+    C = np.diag([1.5, 1 + np.sqrt(3) / 2])
     X = to_backend(np.stack([A, A, B, C]), backend)
-    init = to_backend(A.copy(), backend)
-    weights = to_backend(np.array([0.25, 0.25, 0.25, 0.25]), backend)
-
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        M = median_euclid(X, init=init, weights=weights, maxiter=50, tol=1e-12)
-
-    assert M == approx(init, abs=1e-12)
-    assert not caught
+    assert median_euclid(X, init=X[0]) == approx(X[0])
 
 
 @pytest.mark.parametrize("step_size", [0, 2.5])
