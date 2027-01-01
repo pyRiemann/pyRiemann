@@ -740,7 +740,7 @@ def _mean_wasserstein_maps(X, sample_weight, tol=1e-8, maxiter=50):
 
 
 @pytest.mark.parametrize("kind", ["spd", "hpd"])
-def test_mean_wasserstein_maps(kind, get_mats, get_weights):
+def test_mean_wasserstein_implementation(kind, get_mats, get_weights):
     n_matrices, n_channels = 10, 3
     X, w = get_mats(n_matrices, n_channels, kind), get_weights(n_matrices)
     M = mean_wasserstein(X, sample_weight=w)
