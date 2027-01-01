@@ -277,6 +277,12 @@ v0.13.dev
   fixed-rank mean of rank n, more accurate on ill-conditioned matrices.
   :pr:`562` by :user:`sylvchev`
 
+- Correct kernel ``"normal"`` of :class:`pyriemann.clustering.MeanShift`,
+  which weighted each matrix by :math:`\exp(-d^4 / h^4)` instead of
+  :math:`\exp(-d^2 / h^2)`, with :math:`d` the distance to the mode and
+  :math:`h` the bandwidth.
+  :pr:`561` by :user:`jokeronboston`
+
 v0.12 (July 2026)
 -----------------
 
