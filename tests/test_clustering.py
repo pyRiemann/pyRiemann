@@ -1,7 +1,7 @@
 import numpy as np
 from numpy.testing import assert_array_equal
 import pytest
-from sklearn.base import clone, is_clusterer
+from sklearn.base import ClusterMixin, clone
 from sklearn.model_selection import cross_val_score
 from pytest import approx
 
@@ -347,7 +347,7 @@ def test_kmeans_score(get_mats, get_labels):
     y = get_labels(n_matrices, n_classes)
 
     clt = Kmeans(n_clusters=2)
-    assert is_clusterer(clt)
+    assert isinstance(clt, ClusterMixin)
     scores = cross_val_score(clt, X, y, cv=5)
     assert np.all(scores <= 0)
 
