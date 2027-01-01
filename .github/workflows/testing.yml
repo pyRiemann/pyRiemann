@@ -49,3 +49,21 @@ jobs:
         files: coverage.xml
         flags: unittests
         fail_ci_if_error: true
+
+  oldest_dependencies:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.11'
+    - name: Install package with the minimum versions of setup.py
+      run: |
+        sed -nE 's/.*"([a-z-]+)>=([0-9.]+)".*/\1==\2/p' setup.py | tee oldest.txt
+        python -m pip install .[tests] -r oldest.txt
+    - name: Test with pytest
+      run: |
+        pytest -q
