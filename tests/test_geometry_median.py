@@ -115,6 +115,15 @@ def test_median_euclid(n_dim1, n_dim2, kind, get_mats):
     assert median_euclid(X).shape == (n_dim1, n_dim2)
 
 
+def test_median_euclid_coinciding_matrices(backend):
+    """The median is A: the total weight of its two copies, 1/2, is larger
+    than the norm in Eq(2.7) of Vardi & Zhang 2000, sqrt(3)/4"""
+    A, B = np.eye(2), np.diag([2, 1])
+    C = np.diag([1.5, 1 + np.sqrt(3) / 2])
+    X = to_backend(np.stack([A, A, B, C]), backend)
+    assert median_euclid(X, init=X[0]) == approx(X[0])
+
+
 @pytest.mark.parametrize("step_size", [0, 2.5])
 def test_median_riemann_stepsize_error(step_size, get_mats):
     n_matrices, n_channels = 1, 2
