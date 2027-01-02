@@ -285,6 +285,11 @@ v0.13.dev
   and stop :func:`pyriemann.geometry.median.median_euclid` on its relative update.
   :pr:`537` by :user:`sylvchev`
 
+- Fix :func:`pyriemann.geometry.median.median_riemann` on widely dispersed matrices,
+  where its constant step did not converge: the step is now halved when the sum of
+  distances does not decrease enough.
+  :pr:`575` by :user:`JGalego`
+
 v0.12 (July 2026)
 -----------------
 
