@@ -10,6 +10,7 @@ from pyriemann.embedding import (
     barycenter_weights,
     locally_linear_embedding,
 )
+from pyriemann.geometry.distance import pairwise_distance
 from pyriemann.geometry.kernel import kernel, kernel_functions
 
 
@@ -184,6 +185,15 @@ def test_locally_linear_embedding_kernel(metric, get_mats):
     Xt2 = embd2.fit_transform(X)
 
     assert np.array_equal(Xt, Xt2)
+
+
+def test_locally_linear_embedding_transform_neighbors(get_mats):
+    """With one neighbor, a matrix maps to the nearest training matrix."""
+    X = get_mats(12, 3, "spd")
+    X_train = X[:8]
+    embd = LocallyLinearEmbedding(n_components=2, n_neighbors=1).fit(X_train)
+    nearest = pairwise_distance(X, X_train, metric="riemann").argmin(axis=1)
+    assert embd.transform(X) == pytest.approx(embd.embedding_[nearest])
 
 
 def test_barycenter_weights_func(get_mats):

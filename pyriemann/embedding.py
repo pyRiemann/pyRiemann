@@ -260,7 +260,7 @@ class LocallyLinearEmbedding(TransformerMixin, BaseEstimator):
         _check_dimensions(self.data_, X)
         pairwise_dists = pairwise_distance(X, self.data_, metric=self.metric)
         ind = np.array(
-            [np.argsort(dist)[1: self._n_neighbors + 1]
+            [np.argsort(dist)[:self._n_neighbors]
              for dist in pairwise_dists]
         )
 
