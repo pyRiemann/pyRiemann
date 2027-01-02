@@ -4,6 +4,8 @@ import numpy as np
 import pytest
 
 from conftest import approx, to_backend
+from pyriemann.geometry.base import expm
+from pyriemann.geometry.distance import distance_riemann
 from pyriemann.geometry.median import (
     median_euclid,
     median_riemann,
@@ -121,3 +123,15 @@ def test_median_riemann_stepsize_error(step_size, get_mats):
     X = get_mats(n_matrices, n_channels, "spd")
     with pytest.raises(ValueError):
         median_riemann(X, step_size=step_size)
+
+
+@pytest.mark.parametrize("kind", ["sym", "herm"])
+def test_median_riemann_dispersed_matrices(kind, get_mats):
+    """Matrices far apart, for which a constant unit step does not converge"""
+    n_matrices, n_channels = 15, 5
+    X = expm(get_mats(n_matrices, n_channels, kind))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        M = median_riemann(X)
+        M_ref = median_riemann(X, step_size=0.25, maxiter=500)
+    assert distance_riemann(M, M_ref) < 1e-3

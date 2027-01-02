@@ -138,7 +138,8 @@ def median_riemann(
     weights : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
     step_size : float, default=1.0
-        The step size of the gradient descent, in (0,2].
+        The initial step size of the gradient descent, in (0,2]. It is halved
+        each time the sum of distances does not decrease enough.
 
     Returns
     -------
@@ -154,6 +155,8 @@ def median_riemann(
         Add support for NumPy and PyTorch.
     .. versionchanged:: 0.13
         Correct estimation for identical matrices.
+        Halve the step size when the sum of distances does not decrease
+        enough, to converge on widely dispersed matrices.
 
     References
     ----------
@@ -180,12 +183,20 @@ def median_riemann(
     else:
         M = init
 
+    cost, descent = xp.inf, 0
     for _ in range(maxiter):
         dists = distance(X, M, metric="riemann")[:, 0]
-        is_zero = dists <= xp.finfo(dists.dtype).eps ** 0.5
+        tiny = xp.finfo(dists.dtype).eps ** 0.5
+        is_zero = dists <= tiny
         if xp.all(is_zero):
             break
         w = weights[~is_zero] / dists[~is_zero]
+
+        # the last step was too long if the cost decreased by less than 10% of
+        # its first-order prediction, up to rounding errors
+        cost_prev, cost = cost, xp.sum(weights * dists)
+        if cost > (1 + tiny) * cost_prev - 0.1 * descent:
+            step_size /= 2
 
         # Eq(11) of [1]
         M12, Mm12 = sqrtm(M), invsqrtm(M)
@@ -197,6 +208,7 @@ def median_riemann(
         crit = xp.linalg.matrix_norm(J, ord="fro")
         if crit <= tol:
             break
+        descent = step_size * xp.sum(w) * crit ** 2
     else:
         warnings.warn("Convergence not reached")
 
