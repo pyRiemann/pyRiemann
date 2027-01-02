@@ -244,6 +244,14 @@ v0.13.dev
   :class:`pyriemann.estimation.Coherences` with ``coh="lagged"``.
   :pr:`549` by :user:`KainanP`
 
+- Correct :func:`pyriemann.geometry.ajd.ajd_pham` and
+  :func:`pyriemann.geometry.ajd.jade` when ``init`` is not None: matrices are now
+  transformed by ``init`` before the first iteration. ``init`` of ``jade``
+  follows the convention of its output, so it is transposed compared to
+  ``rjd()`` in 0.12. This also affects
+  :class:`pyriemann.spatialfilters.AJDC` with ``dim_red={"warm_restart": val}``.
+  :pr:`556` by :user:`Supposeduck30`
+  
 - Correct the step between windows of :func:`pyriemann.geometry.covariance.cross_spectrum`,
   which was one sample too short when ``(1 - overlap) * window`` is an integer
   that floats round down, like ``overlap=0.8`` or ``overlap=0.9`` with ``window=100``,
