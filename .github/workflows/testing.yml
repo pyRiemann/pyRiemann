@@ -9,6 +9,11 @@ on:
   pull_request:
     branches: [ master ]
 
+# a new push to a pull request cancels its previous run
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   build:
 
@@ -25,9 +30,9 @@ jobs:
             python-version: '3.13'
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v2
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install dependencies
@@ -43,7 +48,7 @@ jobs:
       run: |
         pytest --cov --cov-report=xml --cov-report=term-missing -q
     - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@v4
+      uses: codecov/codecov-action@v7
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: coverage.xml
