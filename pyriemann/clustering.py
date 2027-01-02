@@ -426,22 +426,22 @@ class KmeansPerClassTransform(SpdTransfMixin, BaseEstimator):
 
 
 @np.vectorize
-def _g_normal(x):
-    # profile k(x) = exp(-x) of the normal kernel
+def _profile_normal(x):
+    # profile g(x) = exp(-x) of the normal kernel k
     return np.exp(- x)
 
 
 @np.vectorize
-def _g_uniform(x):
-    # profile k(x) = 1 - x of the Epanechnikov kernel
+def _profile_uniform(x):
+    # profile g(x) = 1 for x <= 1, 0 otherwise, of the uniform kernel k
     if np.abs(x) <= 1:
         return 1
     return 0
 
 
 ker_clust_functions = {
-    "normal": _g_normal,
-    "uniform": _g_uniform,
+    "normal": _profile_normal,
+    "uniform": _profile_uniform,
 }
 
 
