@@ -244,6 +244,11 @@ v0.13.dev
   :class:`pyriemann.estimation.Coherences` with ``coh="lagged"``.
   :pr:`549` by :user:`KainanP`
 
+- Fix :class:`pyriemann.transfer.TLRotate` failing in tangent space when a
+  source class has fewer vectors than ``n_clusters``. It now falls back to
+  class means before fitting PCA, regardless of class order.
+  :pr:`560` by :user:`cyanseek`
+  
 - Correct the step between windows of :func:`pyriemann.geometry.covariance.cross_spectrum`,
   which was one sample too short when ``(1 - overlap) * window`` is an integer
   that floats round down, like ``overlap=0.8`` or ``overlap=0.9`` with ``window=100``,
