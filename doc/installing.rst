@@ -30,15 +30,15 @@ Dependencies
 Mandatory dependencies
 ^^^^^^^^^^^^^^^^^^^^^^
 
-- `numpy >=1.25 <http://www.numpy.org/>`__
+- `numpy >=2.0 <http://www.numpy.org/>`__
 
-- `scipy <http://www.scipy.org/>`__
+- `scipy >=1.16 <http://www.scipy.org/>`__
 
-- `scikit-learn >=1.4 <http://scikit-learn.org/>`__
+- `scikit-learn >=1.4.2 <http://scikit-learn.org/>`__
 
-- `array-api-compat <https://data-apis.org/array-api-compat/>`__
+- `array-api-compat >=1.14 <https://data-apis.org/array-api-compat/>`__
 
-- `array-api-extra <https://data-apis.org/array-api-extra/>`__
+- `array-api-extra >=0.8.2 <https://data-apis.org/array-api-extra/>`__
 
 - `joblib <https://joblib.readthedocs.io/>`__
 

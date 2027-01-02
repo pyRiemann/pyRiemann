@@ -1,3 +1,4 @@
+from itertools import product
 import math
 import sys
 
@@ -16,7 +17,7 @@ def multiset_perm_number(y):
     pr = 1
     for i in np.unique(y):
         pr *= math.factorial(np.sum(y == i))
-    return math.factorial(len(y)) / pr
+    return math.factorial(len(y)) // pr
 
 
 def unique_permutations(elements):
@@ -48,11 +49,19 @@ class BasePermutation():
             supervised learning.
         groups : array-like, default=None
             Group labels used while splitting the dataset into train/test set.
+            If provided, ``y`` is permuted only within groups.
         verbose : bool, default=True
             If true, print progress.
         """
-        Npe = multiset_perm_number(y)
-        self.scores_ = np.zeros(np.min([self.n_perms, int(Npe)]))
+        y = np.asarray(y)
+        # labels are only permuted within groups
+        if groups is None:
+            blocks = [np.arange(len(y))]
+        else:
+            groups = np.asarray(groups)
+            blocks = [np.flatnonzero(groups == g) for g in np.unique(groups)]
+        Npe = math.prod(multiset_perm_number(y[ix]) for ix in blocks)
+        self.scores_ = np.zeros(min(self.n_perms, Npe))
 
         # initial fit. This is usefull for transform data or for estimating
         # parameter that does not change across permutation, like the mean of
@@ -64,9 +73,12 @@ class BasePermutation():
 
         if Npe <= self.n_perms:
             print("Warning, number of unique permutations : %d" % Npe)
-            perms = unique_permutations(y)
+            perms = product(*(unique_permutations(y[ix]) for ix in blocks))
             ii = 0
-            for perm in perms:
+            for block_perms in perms:
+                perm = np.empty_like(y)
+                for ix, block_perm in zip(blocks, block_perms):
+                    perm[ix] = block_perm
                 if not np.array_equal(perm, y):
                     self.scores_[ii + 1] = self.score(X, perm, groups=groups)
                     ii += 1
