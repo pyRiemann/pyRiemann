@@ -14,7 +14,6 @@ from .base import (
 )
 from .distance import distance_riemann
 from .geodesic import geodesic_riemann, geodesic_thompson
-from .tangentspace import log_map_wasserstein, exp_map_wasserstein
 from ..optimization.positive_semidefinite import (
     _closest_representative,
     _fixed_rank_factor,
@@ -1099,35 +1098,14 @@ def mean_thompson(X, *, tol=1e-6, maxiter=50, init=None, sample_weight=None):
     return M
 
 
-def _mean_wasserstein_fixed_rank(X, init, rank, tol, maxiter, sample_weight):
-    """Fixed-rank Wasserstein mean."""
-    xp = get_namespace(X)
-
-    # inputs keep all their eigenvalues, only the mean has rank `rank`
-    Yx = _fixed_rank_factor(X, X.shape[-1])
-    Y = _fixed_rank_factor(init, rank)
-    for _ in range(maxiter):
-        Ynew = xp.tensordot(
-            sample_weight, _closest_representative(Yx, Y), axes=([0], [0])
-        )
-        crit = xp.linalg.matrix_norm(Ynew - Y)
-        Y = Ynew
-        if crit <= tol:
-            break
-    else:
-        warnings.warn("Convergence not reached", stacklevel=3)
-
-    return Y @ ctranspose(Y)
-
-
 @_vectorize_nd(n_axes=3)
 def mean_wasserstein(
     X, tol=10e-9, maxiter=50, init=None, sample_weight=None, rank=None
 ):
     r"""Mean of SPSD/HPSD matrices according to the Wasserstein metric.
 
-    Wasserstein mean [1]_ is implemented as the inductive mean [2]_,
-    adapted to the same convergence criterion as the Riemannian mean.
+    Wasserstein mean [1]_ of SPSD/HPSD matrices [2]_ is computed as their
+    fixed-rank Wasserstein mean of rank n, see parameter ``rank``.
 
     If ``rank`` is given, a fixed-rank Wasserstein mean of SPSD/HPSD
     matrices is computed instead [3]_.
@@ -1148,18 +1126,20 @@ def mean_wasserstein(
     sample_weight : None | ndarray, shape (n_matrices,), default=None
         Weights for each matrix. If None, it uses equal weights.
     rank : None | int, default=None
-        If None, the Wasserstein mean is computed.
+        If None, the Wasserstein mean is computed, which is the fixed-rank
+        mean of rank n.
         If an integer r, with 1 <= r <= n, a fixed-rank Wasserstein mean is
         computed: the sum of weighted squared Wasserstein distances to the
         inputs is minimized over matrices of rank r, inputs being kept
         untruncated. The mean is parameterized as Y Y^H with Y of size n x r
         and computed by a Riemannian gradient descent with unit step in the
         quotient geometry of [3]_, i.e. a fixed point of Procrustes
-        alignments. It can require more iterations than the full-rank mean.
-        For r < n, the problem may have several stationary points: the
-        result depends on ``init``.
-        Unlike the full-rank mean, it can be computed when matrices share a
-        common kernel, as covariance matrices of EEG with average reference.
+        alignments. For r < n, it can require more iterations than the
+        full-rank mean, and the problem may have several stationary points:
+        the result depends on ``init``.
+        Unlike the full-rank mean, which raises an error, the mean of rank
+        r < n can be computed when matrices share a common kernel, as
+        covariance matrices of EEG with average reference.
 
         .. versionadded:: 0.13
 
@@ -1178,6 +1158,7 @@ def mean_wasserstein(
     .. versionchanged:: 0.13
         Ensure mean robust for PSD matrices.
         Add parameter ``rank`` for fixed-rank mean.
+        Compute the full-rank mean as the fixed-rank mean of rank n.
 
     See Also
     --------
@@ -1200,33 +1181,44 @@ def mean_wasserstein(
     """
     xp = get_namespace(X)
     n_matrices, n, _ = X.shape
-    if rank is not None and not 1 <= rank <= n:
+    if rank is None:
+        rank = n
+    if not 1 <= rank <= n:
         raise ValueError(
             f"Parameter rank must be in [1, n={n}] (Got {rank})"
         )
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
-    if init is None:
-        init = mean_euclid(X, sample_weight=sample_weight)
-    else:
-        init = check_init(init, n, like=X)
-    M = init
+    M = mean_euclid(X, sample_weight=sample_weight)
+    if rank == n:
+        # matrices share a common kernel iff their Euclidean mean is singular
+        eigvals = xp.linalg.eigvalsh(M)
+        if eigvals[0] <= n * xp.finfo(M.real.dtype).eps * eigvals[-1]:
+            raise ValueError(
+                "Matrices share a common kernel, so their full-rank "
+                "Wasserstein mean is singular: use parameter rank < n"
+            )
+    if init is not None:
+        M = check_init(init, n, like=X)
 
-    if rank is not None:
-        return _mean_wasserstein_fixed_rank(
-            X, M, rank, tol, maxiter, sample_weight
-        )
-
+    # inputs keep all their eigenvalues, only the mean has rank `rank`
+    Yx = _fixed_rank_factor(X, n)
+    Y = _fixed_rank_factor(M, rank)
     for _ in range(maxiter):
-        X_ts = log_map_wasserstein(X, M)
-        J = xp.tensordot(sample_weight, X_ts, axes=([0], [0]))
-        M = exp_map_wasserstein(J, M)
-        crit = xp.linalg.matrix_norm(J)
+        Ynew = xp.tensordot(
+            sample_weight, _closest_representative(Yx, Y), axes=([0], [0])
+        )
+        step = Ynew - Y
+        if rank == n:  # tangent vector at the mean Y Y^H
+            step = step @ ctranspose(Y)
+            step = step + ctranspose(step)
+        crit = xp.linalg.matrix_norm(step)
+        Y = Ynew
         if crit <= tol:
             break
     else:
         warnings.warn("Convergence not reached", stacklevel=2)
 
-    return M
+    return Y @ ctranspose(Y)
 
 
 ###############################################################################

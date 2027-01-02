@@ -721,7 +721,8 @@ class SVC(sklearnSVC, SpdSvmMixin):
         random_state=None
     ):
         """Init."""
-        if probability != "deprecated":
+        # False is the default of scikit-learn < 1.9, passed by clone
+        if probability not in ("deprecated", False):
             warnings.warn(
                 "probability parameter is deprecated and will be removed in "
                 "version 0.15.0. Use predict_proba() directly instead, "
@@ -738,7 +739,6 @@ class SVC(sklearnSVC, SpdSvmMixin):
             kernel="precomputed",
             C=C,
             shrinking=shrinking,
-            probability="deprecated",
             tol=tol,
             cache_size=cache_size,
             class_weight=class_weight,
