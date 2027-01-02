@@ -1133,29 +1133,28 @@ class NearestConvexHull(SpdClassifMixin, SpdTransfMixin, BaseEstimator):
             set of SPD matrices A, defined as the distance between b and
             the matrix of the convex hull closest to matrix b.
         """
-        n_matrices_A, _, _ = A.shape
-        n_matrices_B, _, _ = B.shape
+        n_matrices_B = B.shape[0]
 
         if self.metric == "euclid":
             A_, B_ = A, B
         elif self.metric == "logeuclid":
             A_, B_ = logm(A), logm(B)
 
-        D1 = np.zeros((n_matrices_A, n_matrices_A))
-        for i in range(n_matrices_A):
-            for j in range(i, n_matrices_A):
-                D1[i, j] = D1[j, i] = np.trace(A_[i] @ A_[j])
+        # trace(X @ Y) = sum_ij X[i,j] Y[j,i]. Contract the matrix axes
+        # directly and keep real, double precision inputs to the optimizer.
+        D1 = np.einsum("imn,jnm->ij", A_, A_, optimize=True).real
+        D2 = np.einsum("imn,jnm->ij", B_, A_, optimize=True).real
 
-        D2 = np.zeros((n_matrices_B, n_matrices_A))
-        for i in range(n_matrices_B):
-            for j in range(n_matrices_A):
-                D2[i, j] = np.trace(B_[i] @ A_[j])
+        D1 = D1.astype(float, copy=False)
+        D2 = D2.astype(float, copy=False)
 
         dist = np.zeros((n_matrices_B, 1))
         for i in range(n_matrices_B):
             weights = self._find_weights_to_convex_hull(D1, D2[i])
-            H = gmean(A, metric=self.metric, sample_weight=weights)
-            dist[i] = distance(H, B[i], metric=self.metric)
+            # In log-Euclidean coordinates the mean and distance are Euclidean.
+            # Reuse logm(A) and logm(B) and avoid logm(expm(H)).
+            H = gmean(A_, metric="euclid", sample_weight=weights)
+            dist[i] = distance(H, B_[i], metric="euclid")
 
         return dist
 
@@ -1168,7 +1167,8 @@ class NearestConvexHull(SpdClassifMixin, SpdTransfMixin, BaseEstimator):
             return w @ D1 @ w - 2.0 * d2 @ w
 
         def jac(w):
-            return 2.0 * D1 @ w - 2.0 * d2
+            # Scale the vector rather than the whole Gram matrix.
+            return 2.0 * (D1 @ w - d2)
 
         cons = [{
             "type": "eq",

@@ -23,6 +23,7 @@ from pyriemann.classification import (
 )
 from pyriemann.datasets import make_gaussian_blobs
 from pyriemann.estimation import Covariances
+from pyriemann.geometry.base import expm
 from pyriemann.geometry.kernel import kernel
 from pyriemann.geometry.mean import gmean
 
@@ -487,6 +488,19 @@ def test_meanfield_transformer(get_mats, get_labels, power_list):
     )
     pip.fit(X, y)
     pip.predict(X)
+
+
+@pytest.mark.parametrize("metric", ["euclid", "logeuclid"])
+def test_nch_distance_to_segment(metric):
+    """Project three matrices onto the segment between two SPD matrices."""
+    A = np.array([[[2., 0.], [0., 1.]], [[3., 1.], [1., 3.]]])
+    # The first point projects to the midpoint, the others to the endpoints.
+    B = np.array([[[3.5, 0.], [0., 2.0]], A[0], A[1]])
+    expected = np.linalg.norm(B[0] - A.mean(axis=0))
+    if metric == "logeuclid":
+        A, B = expm(A), expm(B)
+    distances = NearestConvexHull(metric=metric)._predict_distance(A, B)
+    np.testing.assert_allclose(distances[:, 0], [expected, 0., 0.], atol=1e-6)
 
 
 @pytest.mark.parametrize("metric", ["euclid", "logeuclid"])
