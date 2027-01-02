@@ -176,9 +176,9 @@ pytest
                   Anton Andreev and
                   Gregoire Cattan},
   title        = {pyRiemann},
-  month        = july,
-  year         = 2026,
-  version      = {v0.12},
+  month        = jan,
+  year         = 2027,
+  version      = {v0.13},
   publisher    = {Zenodo},
   doi          = {10.5281/zenodo.593816},
   url          = {https://doi.org/10.5281/zenodo.593816}
