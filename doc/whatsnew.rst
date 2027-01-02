@@ -277,6 +277,14 @@ v0.13.dev
   fixed-rank mean of rank n, more accurate on ill-conditioned matrices.
   :pr:`562` by :user:`sylvchev`
 
+- Stop :func:`pyriemann.geometry.mean.mean_logdet`, :func:`pyriemann.geometry.mean.mean_thompson`
+  and :func:`pyriemann.geometry.mean.mean_wasserstein` on the affine-invariant distance between
+  successive iterates (on PSD inputs, on the relative step corrected by its contraction),
+  change default values of ``tol``, ``maxiter`` and ``zeta`` of iterative means following the
+  `benchmark of means <https://github.com/pyRiemann/benchmark_mean/releases/tag/report-2026-12-21>`_,
+  and stop :func:`pyriemann.geometry.median.median_euclid` on its relative update.
+  :pr:`537` by :user:`sylvchev`
+
 v0.12 (July 2026)
 -----------------
 
