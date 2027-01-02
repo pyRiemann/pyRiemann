@@ -1,5 +1,6 @@
 import functools
 
+from array_api_compat import array_namespace as get_namespace
 import numpy as np
 from sklearn.base import ClassifierMixin, ClusterMixin, TransformerMixin
 
@@ -24,8 +25,9 @@ def _get_index_cum(cum_val, val):
     n_comps : int
         Number of first elements to keep.
     """
-    n_comps = int(np.searchsorted(cum_val, val, side="right")) + 1
-    return min(n_comps, len(cum_val))
+    xp = get_namespace(cum_val)
+    n_comps = int(xp.searchsorted(cum_val, val, side="right")) + 1
+    return min(n_comps, cum_val.shape[0])
 
 
 class SpdTransfMixin(TransformerMixin):

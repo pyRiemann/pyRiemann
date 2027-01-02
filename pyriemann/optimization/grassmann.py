@@ -2,7 +2,7 @@
 
 import warnings
 
-import numpy as np
+from array_api_compat import array_namespace as get_namespace
 
 from ..geometry.base import invsqrtm, logm, sqrtm
 from ..geometry.distance import distance
@@ -16,7 +16,7 @@ def _project(X, U):
     Project U on the tangent space of orthogonal matrices with base point X.
     """
 
-    return X @ ((X.T @ U) - (X.T @ U).T) / 2
+    return X @ ((X.mT @ U) - (X.mT @ U).mT) / 2
 
 
 def _retract(X, v):
@@ -26,24 +26,25 @@ def _retract(X, v):
     orthogonal matrices.
     """
 
-    Q, R = np.linalg.qr(X + v)
-    for i, ri in enumerate(np.diag(R)):
-        if ri < 0:
-            Q[:, i] = -1 * Q[:, i]
-    return Q
+    xp = get_namespace(X, v)
+    Q, R = xp.linalg.qr(X + v)
+    return xp.where(xp.linalg.diagonal(R) < 0, -Q, Q)
 
 
 def _loss(Q, X, Y, weights, metric="euclid"):
     """Loss function for estimating the rotation matrix."""
 
-    return weights @ distance(X, Q @ Y @ Q.T, metric=metric, squared=True)
+    return weights @ distance(X, Q @ Y @ Q.mT, metric=metric, squared=True)
 
 
 def _grad(Q, X, Y, weights, metric="euclid"):
     """Gradient of loss function for estimating the rotation matrix."""
 
+    xp = get_namespace(Q, X, Y, weights)
     if metric == "euclid":
-        return np.einsum("a,abc->bc", weights, -4 * (X - Q @ Y @ Q.T) @ Q @ Y)
+        return xp.einsum(
+            "a,abc->bc", weights, -4 * (X - Q @ Y @ Q.mT) @ Q @ Y
+        )
 
     elif metric == "riemann":
         # logm of X^-1 S, with S = Q Y Q^T. This product of two SPD matrices
@@ -51,9 +52,9 @@ def _grad(Q, X, Y, weights, metric="euclid"):
         # however similar to the SPD matrix X^-1/2 S X^-1/2, which is:
         # logm(X^-1 S) = X^-1/2 logm(X^-1/2 S X^-1/2) X^1/2
         X_invsqrt, X_sqrt = invsqrtm(X), sqrtm(X)
-        S = Q @ Y @ Q.T
+        S = Q @ Y @ Q.mT
         logM = X_invsqrt @ logm(X_invsqrt @ S @ X_invsqrt) @ X_sqrt
-        return np.einsum("a,abc->bc", weights, 4 * logM @ Q)
+        return xp.einsum("a,abc->bc", weights, 4 * logM @ Q)
 
     else:
         raise ValueError(
@@ -82,24 +83,25 @@ def _warm_start(X, Y, weights, metric="euclid"):
         R. Bhatia and M. Congedo, Linear Algebra and its Applications,
         Elsevier, 2019, 563, pp.440-445.
     """
+    xp = get_namespace(X, Y, weights)
 
     # obtain the solution of the local loss function
     def _get_local_solution(Xi, Yi):
-        wX, qX = np.linalg.eigh(Xi)
-        idx = wX.argsort()[::-1]
+        wX, qX = xp.linalg.eigh(Xi)
+        idx = xp.argsort(wX, descending=True)
         qX = qX[:, idx]
-        wY, qY = np.linalg.eigh(Yi)
-        idx = wY.argsort()[::-1]
+        wY, qY = xp.linalg.eigh(Yi)
+        idx = xp.argsort(wY, descending=True)
         qY = qY[:, idx]
-        Qstar = qX @ qY.T
+        Qstar = qX @ qY.mT
         return Qstar
 
     Q0_candidates, losses = [], []
-    for i in range(len(X)):
+    for i in range(X.shape[0]):
         Q0_candidates.append(_get_local_solution(X[i], Y[i]))
         losses.append(_loss(Q0_candidates[i], X, Y, weights, metric=metric))
 
-    i_min = np.argmin(losses)
+    i_min = int(xp.argmin(xp.stack(losses)))
 
     return Q0_candidates[i_min]
 
@@ -114,7 +116,7 @@ def _run_minimization(
     maxiter=10_000,
     maxiter_linesearch=32,
 ):
-
+    xp = get_namespace(Q_ini, X_source, X_target, weights)
     Q_1 = Q_ini
 
     # loop over iterations
@@ -128,6 +130,7 @@ def _run_minimization(
             Q_1,
             _grad(Q_1, X_target, X_source, weights, metric=metric),
         )
+        norm_dir_sq = xp.linalg.matrix_norm(direction, ord="fro") ** 2
 
         # backtracking line search
         alpha = 1.0
@@ -136,14 +139,14 @@ def _run_minimization(
         Q = _retract(Q_1, -alpha * direction)
         F = _loss(Q, X_target, X_source, weights, metric=metric)
         for _ in range(maxiter_linesearch):
-            if F_1 - F > r * alpha * np.linalg.norm(direction)**2:
+            if F_1 - F > r * alpha * norm_dir_sq:
                 break
             alpha = tau * alpha
             Q = _retract(Q_1, -alpha * direction)
             F = _loss(Q, X_target, X_source, weights, metric=metric)
 
         # test if the step size is small
-        crit = np.linalg.norm(-alpha * direction)
+        crit = xp.linalg.matrix_norm(-alpha * direction, ord="fro")
         if crit <= tol_step:
             break
 
@@ -155,6 +158,11 @@ def _run_minimization(
         warnings.warn("Convergence not reached.")
 
     return Q, F
+
+
+def _swap_first_two_rows(Q):
+    xp = get_namespace(Q)
+    return xp.concat((Q[1:2], Q[0:1], Q[2:]), axis=0)
 
 
 def _get_rotation_manifold(
@@ -221,18 +229,19 @@ def _get_rotation_manifold(
         <https://www.nicolasboumal.net/book/>`_
         N. Boumal. To appear with Cambridge University Press. June, 2022
     """
+    xp = get_namespace(X_source, X_target)
     if X_source.shape[0] != X_target.shape[0]:
         raise ValueError("Number of matrices in each domain doesn't match. "
                          f"Got {X_source.shape[0]} and {X_target.shape[0]}.")
     if X_source.shape[1:] != X_target.shape[1:]:
         raise ValueError("Number of channels in each domain doesn't match. "
                          f"Got {X_source.shape[1:]} and {X_target.shape[1:]}.")
-    weights = check_weights(weights, len(X_source))
+    weights = check_weights(weights, X_source.shape[0], like=X_source)
 
     # initialize the solution with an educated guess
     Q_ini = _warm_start(X_target, X_source, weights, metric=metric)
-    if np.linalg.det(Q_ini) < 0:  # make sure it is a rotation
-        Q_ini[[0, 1], :] = Q_ini[[1, 0], :]
+    if xp.linalg.det(Q_ini) < 0:  # make sure it is a rotation
+        Q_ini = _swap_first_two_rows(Q_ini)
 
     # run the optimization procedure on rotation matrices
     Q_posdet, F_posdet = _run_minimization(
@@ -247,7 +256,7 @@ def _get_rotation_manifold(
     )
 
     # run the optimization procedure on reflection matrices
-    Q_ini[[0, 1], :] = Q_ini[[1, 0], :]
+    Q_ini = _swap_first_two_rows(Q_ini)
     Q_negdet, F_negdet = _run_minimization(
         Q_ini,
         X_source,
@@ -317,15 +326,16 @@ def _get_rotation_tangentspace(X_source, X_target, expl_var):
         A. Bleuzé, J. Mattout and M. Congedo, Frontiers in Human Neuroscience,
         2022
     """
+    xp = get_namespace(X_source, X_target)
     if X_source.shape != X_target.shape:
         raise ValueError("Inputs shapes don't match. "
                          f"Got {X_source.shape} and {X_target.shape}.")
 
-    C = X_source.T @ X_target
-    u, s, vh = np.linalg.svd(C)
+    C = X_source.mT @ X_target
+    u, s, vh = xp.linalg.svd(C)
 
     if expl_var <= 1:
-        n_comps = _get_index_cum(np.cumsum(s) / np.sum(s), expl_var)
+        n_comps = _get_index_cum(xp.cumulative_sum(s) / xp.sum(s), expl_var)
     else:
         n_comps = min(int(expl_var), X_source.shape[1])
 
