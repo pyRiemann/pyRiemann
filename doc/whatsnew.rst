@@ -238,6 +238,16 @@ v0.13.dev
   of their inputs, such as :func:`pyriemann.geometry.distance.distance_riemann`.
   :pr:`546` by :user:`sylvchev`
 
+- Correct :func:`pyriemann.geometry.mean.maskedmean_riemann`, using the Riemannian
+  gradient of the masked cost and a backtracking line search, so that iterates
+  remain SPD/HPD and converge to a minimizer with partial masks, stopping on the gradient norm
+  corrected by its contraction, as recommended by the
+  `benchmark of means <https://github.com/pyRiemann/benchmark_mean/releases/tag/report-2026-12-21>`_.
+  Correct the default initialization of :func:`pyriemann.geometry.mean.nanmean_riemann`,
+  which could be indefinite or have NaN values. Increase default ``maxiter`` of both
+  functions from 100 to 1000, since gradient descent with partial masks is slow.
+  :pr:`544` by :user:`sylvchev`
+
 - Correct lagged coherence of :func:`pyriemann.geometry.covariance.coherence`
   when ``fs`` is None and ``window`` is odd, where the last frequency bin was
   filled with zeros as if it were the Nyquist bin. This also affects
