@@ -1254,7 +1254,7 @@ def mean_wasserstein(
         )
     sample_weight = check_weights(sample_weight, n_matrices, like=X)
     M = mean_euclid(X, sample_weight=sample_weight)
-    corrected = True
+    mean_is_pd = False
     if rank == n:
         # matrices share a common kernel iff their Euclidean mean is singular
         eigvals = xp.linalg.eigvalsh(M)
@@ -1268,7 +1268,7 @@ def mean_wasserstein(
         # distance between iterates does not vanish
         eigvals = xp.linalg.eigvalsh(X)
         eps = n * xp.finfo(eigvals.dtype).eps
-        corrected = not bool(xp.any(
+        mean_is_pd = bool(xp.any(
             (eigvals[:, 0] > eps * eigvals[:, -1]) & (sample_weight > 0)
         ))
     if init is not None:
@@ -1282,7 +1282,7 @@ def mean_wasserstein(
         Ynew = xp.tensordot(
             sample_weight, _closest_representative(Yx, Y), axes=([0], [0])
         )
-        if not corrected:
+        if mean_is_pd:
             # d_R(Y Y^H, Ynew Ynew^H) from singular values of Ynew^-1 Y,
             # more accurate than from the means on ill-conditioned matrices,
             # very large if init is singular
