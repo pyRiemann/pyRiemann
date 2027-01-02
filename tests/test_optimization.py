@@ -76,6 +76,25 @@ def test_get_rotation_manifold(metric, get_mats, get_weights):
     assert _is_orth(Q)
 
 
+@pytest.mark.parametrize("n_classes", [2, 3, 4])
+def test_get_rotation_manifold_recovers_exact_rotation(n_classes, get_mats):
+    """When the target matrices are an exact rotation of the source matrices,
+    the rotation is recovered. The signs of the eigenvectors in the warm start
+    are arbitrary, and with D = I only, master found it in 0, 0 and 2 of 20
+    problems for 2, 3 and 4 classes (issue #571)."""
+    n_problems, n_channels = 10, 8
+    weights = np.ones(n_classes) / n_classes
+    for _ in range(n_problems):
+        X_source = get_mats(n_classes, n_channels, "spd")
+        rotation = get_mats(1, n_channels, "orth")[0]
+        X_target = rotation @ X_source @ rotation.T
+
+        Q = _get_rotation_manifold(X_source, X_target, weights)
+
+        assert _is_orth(Q)
+        assert_array_almost_equal(Q @ X_source @ Q.T, X_target, decimal=6)
+
+
 @pytest.mark.parametrize("expl_var", [0.999, 4])
 def test_get_rotation_tangentspace(rndstate, expl_var):
     """Test that Procrustes analysis maps source onto target"""

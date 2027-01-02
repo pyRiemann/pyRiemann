@@ -63,7 +63,7 @@ def _grad(Q, X, Y, weights, metric="euclid"):
 
 
 def _warm_start(X, Y, weights, metric="euclid"):
-    """Smart initialization of the minimization procedure.
+    r"""Smart initialization of the minimization procedure.
 
     The loss function being optimized is a weighted sum of loss functions with
     the same structure and for which we know the exact analytic solution [1]_.
@@ -71,6 +71,17 @@ def _warm_start(X, Y, weights, metric="euclid"):
     As such, a natural way to warm start the optimization procedure is to list
     the minimizers of "local" loss function and set as Q0 the matrix that
     yields the smallest value for the "global" loss function.
+
+    The minimizers of a local loss function are :math:`Q = U D V^T`, where
+    :math:`U` and :math:`V` are the eigenvectors of :math:`X_i` and
+    :math:`Y_i` sorted by eigenvalue, and :math:`D` is any diagonal matrix of
+    signs, since the signs of eigenvectors are arbitrary. With the Euclidean
+    loss, the part of the global loss that depends on :math:`d = diag(D)` is
+    :math:`-2 d^T M d`, with
+    :math:`M = \sum_k w_k (U^T X_k U) \circ (V^T Y_k V)`.
+    For each local solution, the candidates are :math:`D = I` and the signs of
+    the leading eigenvector of :math:`M`, which maximizes the relaxation of
+    :math:`d^T M d` over unit vectors [2]_.
 
     Note that the initialization is the same for both 'euclid' and 'riemann'.
 
@@ -81,27 +92,32 @@ def _warm_start(X, Y, weights, metric="euclid"):
         <https://hal.archives-ouvertes.fr/hal-02023293>`_
         R. Bhatia and M. Congedo, Linear Algebra and its Applications,
         Elsevier, 2019, 563, pp.440-445.
+    .. [2] https://github.com/pyRiemann/pyRiemann/issues/571
     """
 
-    # obtain the solution of the local loss function
-    def _get_local_solution(Xi, Yi):
-        wX, qX = np.linalg.eigh(Xi)
-        idx = wX.argsort()[::-1]
-        qX = qX[:, idx]
-        wY, qY = np.linalg.eigh(Yi)
-        idx = wY.argsort()[::-1]
-        qY = qY[:, idx]
-        Qstar = qX @ qY.T
-        return Qstar
+    def _sorted_eigvecs(A):
+        eigvals, eigvecs = np.linalg.eigh(A)
+        return eigvecs[:, eigvals.argsort()[::-1]]
 
-    Q0_candidates, losses = [], []
+    # obtain the solutions of the local loss function
+    def _get_local_solutions(Xi, Yi):
+        U, V = _sorted_eigvecs(Xi), _sorted_eigvecs(Yi)
+        M = np.einsum(
+            "a,abc,abc->bc",
+            weights,
+            U.T @ X @ U,
+            V.T @ Y @ V,
+        )
+        signs = np.sign(np.linalg.eigh(M)[1][:, -1])
+        signs[signs == 0] = 1
+        return [U @ V.T, (U * signs) @ V.T]
+
+    Q0_candidates = []
     for i in range(len(X)):
-        Q0_candidates.append(_get_local_solution(X[i], Y[i]))
-        losses.append(_loss(Q0_candidates[i], X, Y, weights, metric=metric))
+        Q0_candidates.extend(_get_local_solutions(X[i], Y[i]))
+    losses = [_loss(Q, X, Y, weights, metric=metric) for Q in Q0_candidates]
 
-    i_min = np.argmin(losses)
-
-    return Q0_candidates[i_min]
+    return Q0_candidates[np.argmin(losses)]
 
 
 def _run_minimization(
